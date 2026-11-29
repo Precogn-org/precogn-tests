@@ -1,0 +1,4 @@
+{
+  "_note": "Exceptions CONNUES du test « console propre » (console-reseau.spec.js). Une exception = un défaut réel déjà suivi : motif (texte contenu dans l'erreur ou l'URL de la ressource), raison, date, et surtout la correction attendue. Vide = tout défaut fait échouer le test. Ne jamais ajouter une exception pour « faire passer » sans la tracer ailleurs.",
+  "exceptions": []
+}

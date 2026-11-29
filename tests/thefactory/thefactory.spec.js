@@ -22,9 +22,13 @@ test.describe('THE FACTORY — page vitrine', () => {
     await expect(lienPaiement).toHaveAttribute('href', /^https:\/\/buy\.stripe\.com\//);
   });
 
-  test('structory.ai/thefactory (sans /demo/) répond 404 -- pas de page fantôme', async ({ page }) => {
+  test('structory.ai/thefactory (sans /demo/) : pas de page fantôme (404, ou renvoi vers la page de vente officielle)', async ({ page }) => {
     const reponse = await page.goto('https://structory.ai/thefactory', { waitUntil: 'load' });
-    expect(reponse.status()).toBe(404);
+    const url = reponse.url();
+    // Depuis le 29/11 la production renvoie (301) vers la page de vente : c'est voulu. Une page « fantôme » serait une page 200 restée sur structory.ai.
+    if (reponse.status() === 404) return;
+    expect(url, 'le renvoi doit mener à la page de vente officielle').toMatch(/^https:\/\/precogn\.org\/thefactory\/?$/);
+    expect(reponse.status()).toBe(200);
   });
 
   test('aucun débordement horizontal à 390 px', async ({ page }) => {

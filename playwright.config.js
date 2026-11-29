@@ -35,5 +35,9 @@ module.exports = defineConfig({
     // (pas devices['iPhone 12'], qui utilise WebKit par défaut) : le workflow CI n'installe QUE
     // chromium (`playwright install --with-deps chromium`), jamais webkit.
     { name: 'mobile-390px', use: { ...chrome(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    // Lot A (29/11/2026) : deux largeurs de téléphone courantes en plus du 390, SEULEMENT pour le spec mobile-ux (les autres specs restent sur le 390 :
+    // les rejouer à chaque largeur multiplierait la durée sans rien apprendre de plus).
+    { name: 'mobile-360px', testMatch: /mobile-ux\.spec\.js/, use: { ...chrome(), viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true } },
+    { name: 'mobile-412px', testMatch: /mobile-ux\.spec\.js/, use: { ...chrome(), viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true } },
   ],
 });

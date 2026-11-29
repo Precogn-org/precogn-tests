@@ -236,3 +236,17 @@ Les specs par module ne couvrent pas les pages transverses du site public (accue
 
 - `npm run test:site` : lance uniquement ce spec. `SITE_URL=https://… npm run test:site` : autre cible.
 - Ce spec **échoue tant que le sélecteur ou les hreflang ont un défaut** ; il passe quand le site est corrigé.
+
+## Lot A — parcours « Mon espace + cours », console propre, mobile (29/11/2026)
+
+Trois specs, déterministes, sans clé ni compte ; l'API d'espace est **simulée** par interception réseau (`tests/thefactory/simulation.js`,
+réponses dans l'unique fichier `tests/thefactory/donnees-simulees.js`, daté, avec sa source). Garde-fou : tout appel autre qu'un GET vers notre domaine
+non simulé est bloqué et fait échouer le test ; les jetons ne sont que des chaînes factices.
+
+| Spec | Ce qu'il vérifie | Statut |
+|---|---|---|
+| `tests/thefactory/cockpit-cours.spec.js` | Mon espace (1672, 1366, 1338 px = zoom 125 %, mobile 390) : « Mon cours » par défaut, aucun défilement interne, ≥ 8 px entre la fenêtre et les 3 boutons du pupitre ; page du cours : Entrée envoie, barre de progression visible, un point n'est vert que si le serveur répond « compris » ; refus (403/401/502) : texte clair + action visible, jamais le code brut ; parcours `?retour=cours` | bloquant ; 5 tests « attendus en échec » avec leur raison (3 refus sans lien d'action, `professeur_reel_reserve` non relayé par le Worker, écran du second facteur inexistant) ; jauge « acquis validés » : `@info` |
+| `tests/site/console-reseau.spec.js` | « console propre » : console.error, exception JS, ressource de notre domaine en 4xx/5xx ; rapport « N pages testées sur M » ; échantillon stable de 80 pages par défaut, `SITEMAP_COMPLET=1` pour tout le sitemap (nuit) ; exceptions connues dans `console-exceptions.json` | bloquant (0 défaut aujourd'hui : 122 pages sur 122) |
+| `tests/site/mobile-ux.spec.js` | 360 / 390 / 412 px sur 9 pages clés : aucun débordement horizontal (bloquant) ; cibles tactiles ≥ 44 px et textes non coupés (`@info` : rapport, `MOBILE_UX_STRICT=1` pour bloquer) | débordement bloquant, le reste informatif |
+
+`SITE_FIXTURE_DIR=<dossier>` : servir les pages depuis un dossier local (vérifier une correction avant son déploiement ; les tests « attendus en échec » y sont alors des tests normaux).
