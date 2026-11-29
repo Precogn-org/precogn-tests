@@ -42,6 +42,7 @@ async function installer(page, options = {}) {
       if (route_ === 'course-point') { const r = options.point ? options.point(corps) : { statut: 200, corps: { success: true, signal: 'compris', source: 'verifie', reformulation: 'Réponse fictive.' } }; return route.fulfill(json(r.corps, r.statut)); }
       horsSimulation.push(req.method() + ' ' + chemin); return route.abort();
     }
+    if (chemin.startsWith('/cdn-cgi/')) return route.abort();   // balises propres à Cloudflare (ex. POST /cdn-cgi/rum), pas des appels de notre part
     if (chez && req.method() !== 'GET' && req.method() !== 'HEAD') { horsSimulation.push(req.method() + ' ' + chemin); return route.abort(); }
     if (chez && chemin.startsWith('/api/')) { horsSimulation.push(req.method() + ' ' + chemin); return route.abort(); }
     if (chez && LOCAL) {
