@@ -129,15 +129,16 @@ test.describe('Page du cours', () => {
     });
   }
 
-  test('professeur_reel_reserve (403 d\'Analyzor) : message clair et lien utile — défaut connu du relais du Worker', async ({ page }) => {
-    test.fail(true, 'défaut connu : le Worker ne relaie pas ce code (V08/B13) ; correction dans une PR sites-internet séparée, pas encore ouverte');
+  test('professeur réel réservé (live_reserved, 403 relayé) : « pas encore ouvert à tous » et un lien vers la démo', async ({ page }) => {
+    attenduEnEchec(test, 'corrigé par sites-internet#490 (le Worker relaie professeur_reel_reserve) ; réactiver ce test une fois en production');
     await page.setViewportSize({ width: 1366, height: 768 });
-    const { code, statut } = D.REFUS_ANALYZOR_NON_RELAYE;
+    const { code, statut } = D.REFUS_PROFESSEUR_RESERVE;
     const sim = await installer(page, { me: 'ok', turn: () => ({ statut, corps: { success: false, errorCode: code } }) });
     await etatPropre(page);
     await page.goto(COURS, { waitUntil: 'domcontentloaded' });
     await page.locator('#champ').fill('Bonjour'); await page.locator('#champ').press('Enter');
     await expect(page.locator('body')).toContainText(/pas (encore )?ouvert à tous|not (yet )?open to everyone/i, { timeout: 4000 });
+    await expect(page.locator('#etat a[href*="demo=1"]').first(), 'lien utile vers la démo').toBeVisible();
     expect(sim.horsSimulation).toEqual([]);
   });
 });

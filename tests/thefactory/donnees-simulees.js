@@ -49,8 +49,8 @@ const OUTLINE = { success: true, mode: 'live', lecons: PLAN };
 const REFUS = {
   second_factor_needed: 403, month_not_active: 403, session_invalid: 401, not_member: 403, unavailable: 502,
 };
-// Code d'ANALYZOR (academy.py, 403 quand le verrou « professeur réel réservé » est actif) que le Worker actuel ne relaie PAS encore :
-// défaut connu, voir le test « professeur_reel_reserve ».
-const REFUS_ANALYZOR_NON_RELAYE = { code: 'professeur_reel_reserve', statut: 403 };
+// Verrou « professeur réel réservé » (Analyzor academy.py, code `professeur_reel_reserve`) tel que le RELAIS le transmet depuis sites-internet#490 :
+// `live_reserved` (403). Avant #490 le Worker ne le reconnaissait pas (l'élève voyait « ne répond pas »).
+const REFUS_PROFESSEUR_RESERVE = { code: 'live_reserved', statut: 403 };
 
-module.exports = { ME, ME_PREMIER_FACTEUR, PLAN, OUTLINE, REFUS, REFUS_ANALYZOR_NON_RELAYE };
+module.exports = { ME, ME_PREMIER_FACTEUR, PLAN, OUTLINE, REFUS, REFUS_PROFESSEUR_RESERVE };
