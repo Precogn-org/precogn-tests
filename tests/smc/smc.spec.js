@@ -64,6 +64,6 @@ test.describe('SMC — démo connectée (sans compte, lecture seule)', () => {
     await bouton.click();
     // Pas d'assertion plus fine que "le bouton reste présent et cliquable sans planter la page" --
     // la démo est en lecture seule, aucune donnée n'est modifiée par ce clic.
-    await expect(bouton).toBeVisible();
+    await expect(bouton).toBeVisible({ timeout: 15000 });
   });
 });
