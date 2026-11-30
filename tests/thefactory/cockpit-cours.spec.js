@@ -112,7 +112,6 @@ test.describe('Page du cours', () => {
 
   for (const [code, statut] of Object.entries(D.REFUS)) {
     test(`refus « ${code} » (${statut}) : le texte dit quoi faire, avec une action visible, jamais le code brut`, async ({ page }) => {
-      if (['second_factor_needed', 'month_not_active', 'not_member'].includes(code)) attenduEnEchec(test, 'défaut réel (29/11) : le message 403 n\'est pas accompagné d\'un lien vers Mon espace ; correction dans une PR sites-internet séparée, pas encore ouverte');
       await page.setViewportSize({ width: 1366, height: 768 });
       const sim = await installer(page, { me: 'ok', turn: () => ({ statut, corps: { success: false, errorCode: code } }) });
       await etatPropre(page);
@@ -130,7 +129,6 @@ test.describe('Page du cours', () => {
   }
 
   test('professeur réel réservé (live_reserved, 403 relayé) : « pas encore ouvert à tous » et un lien vers la démo', async ({ page }) => {
-    attenduEnEchec(test, 'corrigé par sites-internet#490 (le Worker relaie professeur_reel_reserve) ; réactiver ce test une fois en production');
     await page.setViewportSize({ width: 1366, height: 768 });
     const { code, statut } = D.REFUS_PROFESSEUR_RESERVE;
     const sim = await installer(page, { me: 'ok', turn: () => ({ statut, corps: { success: false, errorCode: code } }) });
