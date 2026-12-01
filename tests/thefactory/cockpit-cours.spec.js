@@ -122,6 +122,12 @@ test.describe('Page du cours', () => {
       const texte = await zone.innerText();
       expect(texte, 'jamais le code brut').not.toContain(code);
       if (code === 'unavailable') return;                          // « réessayez » : pas d'action ailleurs
+      if (code === 'second_factor_needed') {   // 01/12 (sites-internet #514/#517) : le code de l'application d'authentification se saisit SUR PLACE (plus de renvoi vers Mon espace)
+        await expect(page.getByRole('textbox', { name: /code/i }).first(), 'le champ du code à 6 chiffres est proposé sur place').toBeVisible();
+        await expect(page.getByRole('button', { name: /valider|verify|confirm/i }).first(), 'un bouton pour valider le code').toBeVisible();
+        expect(sim.horsSimulation).toEqual([]);
+        return;
+      }
       const action = page.locator('#etat a[href*="mon-espace"], #ecran-etat a[href*="mon-espace"]');
       await expect(action.first(), 'une action visible renvoie vers Mon espace').toBeVisible();
       expect(sim.horsSimulation).toEqual([]);
@@ -136,7 +142,7 @@ test.describe('Page du cours', () => {
     await page.goto(COURS, { waitUntil: 'domcontentloaded' });
     await page.locator('#champ').fill('Bonjour'); await page.locator('#champ').press('Enter');
     await expect(page.locator('body')).toContainText(/pas (encore )?ouvert à tous|not (yet )?open to everyone/i, { timeout: 4000 });
-    await expect(page.locator('#etat a[href*="demo=1"]').first(), 'lien utile vers la démo').toBeVisible();
+    await expect(page.locator('#etat a[href*="mon-espace"], #ecran-etat a[href*="mon-espace"]').first(), 'lien utile : « Voir mon espace » (01/12 : la démo n\'est plus proposée par défaut)').toBeVisible();
     expect(sim.horsSimulation).toEqual([]);
   });
 });
