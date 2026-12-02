@@ -5,6 +5,8 @@
 // identique au mécanisme des autres modules Structory (JdB, Compta, Compta Copro).
 const { test, expect } = require('@playwright/test');
 const { sansDebordementHorizontal, texteMelange, texteVisible } = require('../helpers');
+// Message connu de GOOGLE (pas du code testé) : le cadre Apps Script déclenche parfois un avertissement CSP « report-only » (frame-ancestors) sur script.googleusercontent.com, de façon intermittente ; il est journalisé sans aucune action (constaté sur Compta mobile le 01/12). Seul ce message précis est écarté, toute autre erreur console reste bloquante.
+const BRUIT_GOOGLE = /Framing '[^']*script\.googleusercontent\.com\/' violates the following report-only Content Security Policy directive/;
 
 const URL_VITRINE = 'https://structory.ai/smc/';
 const URL_DEMO = 'https://structory.ai/demo/smc?lang=fr';
@@ -13,7 +15,7 @@ test.describe('SMC — page vitrine', () => {
   test('charge sans erreur console', async ({ page }) => {
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(e.message));
-    page.on('console', msg => { if (msg.type() === 'error') erreurs.push(msg.text()); });
+    page.on('console', msg => { if (msg.type() === 'error' && !BRUIT_GOOGLE.test(msg.text())) erreurs.push(msg.text()); });
     const reponse = await page.goto(URL_VITRINE);
     expect(reponse.status(), 'code HTTP de la page vitrine').toBeLessThan(400);
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
@@ -36,7 +38,7 @@ test.describe('SMC — démo connectée (sans compte, lecture seule)', () => {
   test('charge et affiche le patrimoine sans erreur console', async ({ page }) => {
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(e.message));
-    page.on('console', msg => { if (msg.type() === 'error') erreurs.push(msg.text()); });
+    page.on('console', msg => { if (msg.type() === 'error' && !BRUIT_GOOGLE.test(msg.text())) erreurs.push(msg.text()); });
     await page.goto(URL_DEMO);
     await page.getByText('PATRIMOINE TOTAL', { exact: false }).waitFor({ timeout: 15000 });
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);

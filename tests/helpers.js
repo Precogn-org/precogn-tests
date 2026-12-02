@@ -1,4 +1,6 @@
 // Vérifications partagées entre les specs de démo (Redmine #152).
+// Message connu de GOOGLE (pas du code testé) : avertissement CSP « report-only » intermittent du cadre Apps Script (voir les specs). Seul ce message précis est écarté.
+const BRUIT_GOOGLE = /Framing '[^']*script\.googleusercontent\.com\/' violates the following report-only Content Security Policy directive/;
 
 /** Aucun élément ne doit dépasser la largeur du viewport (débordement horizontal à 390 px). */
 async function sansDebordementHorizontal(page) {
@@ -88,7 +90,7 @@ async function verifierPwaInstallable(page) {
 async function verifierPageAddonPublique(page, url, titreAttendu) {
   const erreurs = [];
   page.on('pageerror', e => erreurs.push(e.message));
-  page.on('console', msg => { if (msg.type() === 'error') erreurs.push(msg.text()); });
+  page.on('console', msg => { if (msg.type() === 'error' && !BRUIT_GOOGLE.test(msg.text())) erreurs.push(msg.text()); });
   const reponse = await page.goto(url);
   if (reponse.status() >= 400) throw new Error(`code HTTP ${reponse.status()} pour ${url}`);
   if (erreurs.length) throw new Error(`erreurs console : ${erreurs.join(', ')}`);
