@@ -37,6 +37,12 @@ async function installer(page, options = {}) {
         return route.fulfill(json(options.me === 'premier-facteur' ? D.ME_PREMIER_FACTEUR : D.ME));
       }
       if (route_ === 'session' || route_ === 'login-link' || route_ === 'logout' || route_ === 'settings' || route_ === 'activate') return route.fulfill(json({ success: true }));
+      // Page « Mes cours » (sites-internet #514/#517/#519/#520, 01/12) : la liste est demandée d'abord ; un seul cours = choisi tout de suite (aucun cours par défaut).
+      if (route_ === 'courses') return route.fulfill(json(options.courses || { success: true, courses: [{ orgId: 'eccs-cursus-test-simule', name: 'Cours simulé' }] }));
+      // Annonce de passation et texte d'un chapitre : non disponibles dans la simulation (la page retombe sur le texte du plan).
+      if (route_ === 'passation-annonce') return route.fulfill(json({ success: true, disponible: false }));
+      if (route_ === 'course-chapter') return route.fulfill(json({ success: true, disponible: false }));
+      if (route_ === 'second-factor-verify') return route.fulfill(json({ success: true }));
       if (route_ === 'course-outline') return route.fulfill(json(options.outline || D.OUTLINE));
       if (route_ === 'course-turn') { const r = options.turn ? options.turn(corps) : { statut: 200, corps: { success: true, reponse: 'Réponse fictive du professeur.' } }; return route.fulfill(json(r.corps, r.statut)); }
       if (route_ === 'course-point') { const r = options.point ? options.point(corps) : { statut: 200, corps: { success: true, signal: 'compris', source: 'verifie', reformulation: 'Réponse fictive.' } }; return route.fulfill(json(r.corps, r.statut)); }

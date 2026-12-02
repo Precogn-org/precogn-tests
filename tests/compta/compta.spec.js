@@ -4,6 +4,8 @@
 // cadre a un texte substantiel plutôt que de descendre dans ce widget.
 const { test, expect } = require('@playwright/test');
 const { sansDebordementHorizontal, texteMelange, texteVisible, cadreContenu } = require('../helpers');
+// Message connu de GOOGLE (pas du code testé) : le cadre Apps Script déclenche parfois un avertissement CSP « report-only » (frame-ancestors) sur script.googleusercontent.com, de façon intermittente ; il est journalisé sans aucune action (constaté sur Compta mobile le 01/12). Seul ce message précis est écarté, toute autre erreur console reste bloquante.
+const BRUIT_GOOGLE = /Framing '[^']*script\.googleusercontent\.com\/' violates the following report-only Content Security Policy directive/;
 
 const URL_DEMO = 'https://structory.ai/demo/compta?lang=fr';
 
@@ -11,7 +13,7 @@ test.describe('Compta — démo connectée (sans compte, lecture seule)', () => 
   test('charge et affiche le journal sans erreur console', async ({ page }) => {
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(e.message));
-    page.on('console', msg => { if (msg.type() === 'error') erreurs.push(msg.text()); });
+    page.on('console', msg => { if (msg.type() === 'error' && !BRUIT_GOOGLE.test(msg.text())) erreurs.push(msg.text()); });
     await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
     await cadre.getByText('STRUCTORY — JOURNAL', { exact: false }).first().waitFor({ timeout: 15000 });
