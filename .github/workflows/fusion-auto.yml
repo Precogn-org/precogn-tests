@@ -51,7 +51,7 @@ jobs:
           ETIQUETTE = "fusion-auto"
           MAX_FICHIERS, MAX_LIGNES = 30, 800
           CHEMINS_AUTORISES = ("tests/", "docs/")   # v1 prudente : périmètre technique démontrable par machine
-          DOCS_REFERENCE = ("0_PRECOGN.md", "1_STRUCTORY.md", "2_PROCESS.md")
+          DOCS_REFERENCE = ("0_PRECOGN.md", "1_STRUCTORY.md", "2_PROCESS.md", "0.1_ECCS_European_Cumulative_Culture_School.md", "0.1_ECCS_European_Cumulative_Culture_School.pdf", "0.1.1-process-eccs.md")
           INTERDITS = re.compile(
               r"(^|/)(\.github|\.env[^/]*|wrangler[^/]*|appsscript\.json|dockerfile[^/]*|docker-compose[^/]*)(/|$)"
               r"|secret|credential|token|deploy|deploiement|nginx|ufw|firewall|pare-feu|dns|cloudflared|auth|login|session"
