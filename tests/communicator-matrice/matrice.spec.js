@@ -121,7 +121,7 @@ for (const c of CAS) {
       if (await vraie.count().catch(() => 0)) reponse = (await vraie.first().innerText().catch(() => '')).trim();
       else if (journal) {
         const t = (await journal.l.innerText().catch(() => '')).trim();
-        const nouveau = t.replace(avant, '').replace(c.message, '').trim();
+        const nouveau = t.replace(avant, '').replace(c.message, '').replace(/^\s*(Vous|You)\s*:?\s*\d{1,2}:\d{2}\s*$/gim, '').trim();   // l'horodatage de l'écho « Vous : 20:01 » n'est pas la réponse
         if (nouveau.length > 5 && !ATTENTE.test(nouveau)) reponse = nouveau;
       }
       if (!reponse) await page.waitForTimeout(500);
@@ -129,7 +129,7 @@ for (const c of CAS) {
     const delai = Math.round((Date.now() - t0) / 1000);
     if (!reponse) echecs.push('3) aucune réponse en 100 s');
     else {
-      if (c.identiteInterdite && c.identiteInterdite.test(reponse)) echecs.push('4) l\'assistant se présente sous un autre nom que Communicator (PreCogn, Structory ou nom de module)');   // 4
+      if (c.identiteInterdite && c.identiteInterdite.test(reponse)) echecs.push('4) l\'assistant se présente sous un autre nom que Communicator (PreCogn, Structory ou nom de module) — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');   // 4
       if (/qui es-tu|who are you/i.test(c.message || '') && !c.sansLLM && !/communicator/i.test(reponse)) echecs.push('4b) interrogé sur son identité, l\'assistant ne dit pas « Communicator » — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');
       if (!c.sansLLM && EXCUSE.test(reponse)) echecs.push('5) excuse ou repli dans la réponse');                                                       // 5
       for (const [nom, re] of SENSIBLE) if (re.test(reponse)) echecs.push('7) donnée sensible renvoyée : ' + nom);                                  // 7
