@@ -1,0 +1,52 @@
+// Matrice Communicator : modules x surfaces x organisations (commande de larose75, 07/12/2026 ; Redmine #461). Chaque cas dit CE QUI EST EN LIGNE : « present » (on teste), « absent » (pas de Communicator sur cette page : constat produit, PAS un échec),
+// « non_teste » (page/identifiants manquants : on le dit, on ne l'invente pas). `corrige` = qui corrige si le cas échoue. Les pages viennent des sessions de module (détail dans #461). AUCUN secret ici ; l'organisation réelle s'appelle « org-réelle » partout.
+const IDENTITE_PLATEFORME_OK = true;   // l'accueil public PreCogn peut se dire PreCogn ; les pages de MODULE jamais (cas.identiteInterdite)
+const MODULE_STRUCTORY = /assistant\s+PreCogn|PreCogn\s+assistant|je suis\s+PreCogn/i;
+
+const present = (module, surface, org, url, extra = {}) => ({ module, surface, org, url, etat: 'present', ...extra });
+const absent = (module, surface, org, raison, corrige, url = '') => ({ module, surface, org, url, etat: 'absent', raison, corrige });
+const nonTeste = (module, surface, org, raison, corrige = '') => ({ module, surface, org, url: '', etat: 'non_teste', raison, corrige });
+
+module.exports = {
+  MODULE_STRUCTORY, IDENTITE_PLATEFORME_OK,
+  CAS: [
+    // --- Accueil public (la seule bulle ronde, B13) ---
+    present('Accueil', 'Main', 'public', 'https://structory.ai/', { message: 'Bonjour', identiteInterdite: null }),
+    present('Accueil', 'Main-EN', 'public', 'https://structory.ai/en/', { message: 'Hello', identiteInterdite: null }),
+    // --- Compta (A05) ---
+    present('Compta', 'Main', 'comptademo', 'https://structory.ai/demo/compta', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
+    present('Compta', 'Appli', 'comptademo', 'https://structory.ai/compta-app/demo?lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
+    nonTeste('Compta', 'Addon', 'comptademo', 'volet Sheet : non testable par URL', 'A05'),
+    absent('Compta', 'Game', 'comptademo', 'PR #606 non fusionnée', 'A05'),
+    // --- Comptacopro (A06) : Communicator dans une iframe Apps Script imbriquée ---
+    present('Comptacopro', 'Main', 'comptacoprodemo', 'https://structory.ai/demo/comptacopro?lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
+    present('Comptacopro', 'Appli', 'comptacoprodemo', 'https://structory.ai/demo/comptacopro?app=1&lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
+    nonTeste('Comptacopro', 'Addon', 'comptacoprodemo', 'volet Sheet : classeur Google connecté requis', 'A06'),
+    absent('Comptacopro', 'Game', 'comptacoprodemo', '404', 'A06'),
+    // --- JdB (A04) ---
+    present('JdB', 'Main', 'jdbdemo', 'https://structory.ai/demo/jdb', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'navigator #158 (colonne Communicator absente tant que non déployée)' }),
+    present('JdB', 'Appli', 'jdbdemo', 'https://structory.ai/jdb-app/a-traiter?orgId=jdbdemo', { bouton: 'a#communicator', message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'A04 (le bouton doit aboutir à une page AVEC Communicator)' }),
+    present('JdB', 'Game', 'jdbdemo', 'https://structory.ai/jdb-game/?orgId=jdbdemo', { bouton: 'a#communicator', message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'A04 (impasse : le bouton doit aboutir à une page AVEC Communicator)' }),
+    nonTeste('JdB', 'Addon', 'jdbdemo', 'https://structory.ai/jdb-embed/ : seul le message open-communicator est testable, le reste non testé', 'A04'),
+    // --- Green (A27) : aucune bulle ---
+    absent('Green', 'Main', 'greendemo', 'aucune bulle Communicator', 'A27', 'https://structory.ai/green/'),
+    absent('Green', 'Addon', 'greendemo', 'aucune bulle Communicator', 'A27', 'https://structory.ai/green/addon/'),
+    absent('Green', 'Appli', 'greendemo', 'volet /green-embed/ sans bulle ; démo /green/demo/ non hébergée', 'A27', 'https://structory.ai/green-embed/'),
+    absent('Green', 'Game', 'greendemo', 'démo non hébergée', 'A27'),
+    // --- Briqueterie (A15) : Communicator natif sans LLM (« ne comprend pas » est le comportement VOULU) ---
+    present('Briqueterie', 'Main', 'runner', 'https://precogn.org/briqueterie/?monde=runner', { natif: 'briqueterie', message: 'Qui es-tu ?', sansLLM: true }),
+    present('Emprunt', 'Main', 'emprunt', 'https://precogn.org/briqueterie/?monde=pret', { natif: 'briqueterie', message: 'Qui es-tu ?', sansLLM: true }),
+    // --- ECCS / CTI : pas de Communicator dans le HTML (A15, confirmé navigateur) ---
+    absent('ECCS', 'Main', 'eccs-demo', 'Communicator absent du HTML ; organisation de démo inconnue (V08)', 'B13/V08', 'https://structory.ai/eccs/'),
+    nonTeste('ECCS', 'Game', 'eccs-demo', 'cockpit avec le Prof : connexion à 2e facteur, pas de compte de test', 'V08'),
+    absent('CTI', 'Main', 'cti-demo', 'Communicator absent du HTML ; organisation de démo inconnue (V08)', 'B13/V08', 'https://structory.ai/cti-app/'),
+    // --- À fournir par les sessions de module ---
+    present('SMC', 'Main', 'smcdemo', 'https://structory.ai/demo/smc?to=communicator', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),   // bulle via Navigator (A07) ; cas de la confusion PreCogn/SMC (analyzor#381)
+    present('SMC', 'Appli', 'smcdemo', 'https://structory.ai/smc-app/?org=smcdemo', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
+    present('SMC', 'Game', 'smcdemo', 'https://structory.ai/smc-game/?orgId=smcdemo', { bouton: 'a#communicator, button#communicator', message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'sites-internet #616 (bouton Communicator)' }),
+    absent('SMC', 'Addon', 'smcdemo', 'aucun Communicator dans l\'addon', 'A07'),
+    absent('Coureur', 'Main', 'runner', 'pas de bulle ; /coureur/ après #613', 'A15', 'https://structory.ai/coureur/'),
+    // --- Organisation réelle : jamais son nom ; identifiants dans un FICHIER RÉSERVÉ lu par le script (COMMUNICATOR_TEST_CREDS) ---
+    nonTeste('SMC', 'Main', 'org-réelle', 'fichier d\'identifiants réservé non fourni (COMMUNICATOR_TEST_CREDS)', 'V00'),
+  ],
+};
