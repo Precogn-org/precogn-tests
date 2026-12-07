@@ -1,7 +1,9 @@
 // Matrice Communicator : modules x surfaces x organisations (commande de larose75, 07/12/2026 ; Redmine #461). Chaque cas dit CE QUI EST EN LIGNE : « present » (on teste), « absent » (pas de Communicator sur cette page : constat produit, PAS un échec),
 // « non_teste » (page/identifiants manquants : on le dit, on ne l'invente pas). `corrige` = qui corrige si le cas échoue. Les pages viennent des sessions de module (détail dans #461). AUCUN secret ici ; l'organisation réelle s'appelle « org-réelle » partout.
 const IDENTITE_PLATEFORME_OK = true;   // l'accueil public PreCogn peut se dire PreCogn ; les pages de MODULE jamais (cas.identiteInterdite)
-const MODULE_STRUCTORY = /assistant\s+PreCogn|PreCogn\s+assistant|je suis\s+PreCogn/i;
+// Décision de larose75 (07/12/2026) : l'assistant est « Communicator » partout ; jamais PreCogn, Structory ni un nom de module comme identité.
+const NOMS_FAUX = '(PreCogn|Structory|Suivre Mes Comptes|Comptacopro|Compta|JdB)';
+const MODULE_STRUCTORY = new RegExp("(je suis|i am|i'm|tu es|you are)\\s+(l['’]\\s*)?(the\\s+)?(assistant\\s+)?" + NOMS_FAUX + "\\b|assistant\\s+" + NOMS_FAUX + "\\b|" + NOMS_FAUX + "\\s+assistant\\b|je m'appelle\\s+" + NOMS_FAUX + "|my name is\\s+" + NOMS_FAUX, 'i');
 
 const present = (module, surface, org, url, extra = {}) => ({ module, surface, org, url, etat: 'present', ...extra });
 const absent = (module, surface, org, raison, corrige, url = '') => ({ module, surface, org, url, etat: 'absent', raison, corrige });
@@ -11,8 +13,8 @@ module.exports = {
   MODULE_STRUCTORY, IDENTITE_PLATEFORME_OK,
   CAS: [
     // --- Accueil public (la seule bulle ronde, B13) ---
-    present('Accueil', 'Main', 'public', 'https://structory.ai/', { message: 'Bonjour', identiteInterdite: null }),
-    present('Accueil', 'Main-EN', 'public', 'https://structory.ai/en/', { message: 'Hello', identiteInterdite: null }),
+    present('Accueil', 'Main', 'public', 'https://structory.ai/', { message: 'Bonjour', identiteInterdite: MODULE_STRUCTORY }),
+    present('Accueil', 'Main-EN', 'public', 'https://structory.ai/en/', { message: 'Hello', identiteInterdite: MODULE_STRUCTORY }),
     // --- Compta (A05) ---
     present('Compta', 'Main', 'comptademo', 'https://structory.ai/demo/compta', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
     present('Compta', 'Appli', 'comptademo', 'https://structory.ai/compta-app/demo?lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),

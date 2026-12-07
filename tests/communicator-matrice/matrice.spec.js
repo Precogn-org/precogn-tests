@@ -129,7 +129,8 @@ for (const c of CAS) {
     const delai = Math.round((Date.now() - t0) / 1000);
     if (!reponse) echecs.push('3) aucune réponse en 100 s');
     else {
-      if (c.identiteInterdite && c.identiteInterdite.test(reponse)) echecs.push('4) l\'assistant se dit « PreCogn » (confusion plateforme/module)');   // 4
+      if (c.identiteInterdite && c.identiteInterdite.test(reponse)) echecs.push('4) l\'assistant se présente sous un autre nom que Communicator (PreCogn, Structory ou nom de module)');   // 4
+      if (/qui es-tu|who are you/i.test(c.message || '') && !c.sansLLM && !/communicator/i.test(reponse)) echecs.push('4b) interrogé sur son identité, l\'assistant ne dit pas « Communicator »');
       if (!c.sansLLM && EXCUSE.test(reponse)) echecs.push('5) excuse ou repli dans la réponse');                                                       // 5
       for (const [nom, re] of SENSIBLE) if (re.test(reponse)) echecs.push('7) donnée sensible renvoyée : ' + nom);                                  // 7
     }
