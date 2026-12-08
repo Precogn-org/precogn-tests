@@ -37,6 +37,8 @@ async function installer(page, options = {}) {
         return route.fulfill(json(options.me === 'premier-facteur' ? D.ME_PREMIER_FACTEUR : D.ME));
       }
       if (route_ === 'session' || route_ === 'login-link' || route_ === 'logout' || route_ === 'settings' || route_ === 'activate') return route.fulfill(json({ success: true }));
+      if (route_ === 'mes-cours') return route.fulfill(json({ success: true, cours: options.cours || [{ orgId: 'simulation', name: 'Cours simulé', theme: 'commun', diplome: false, nbChapitres: 2 }] }));   // appel légitime de la page (sites-internet #407) ; UN cours par défaut = la page l'ouvre directement ; options.cours = [] pour « aucun cours »
+      if (route_ === 'course-chapter') return route.fulfill(json(options.chapitre || { success: true, disponible: true, titre: 'Chapitre simulé', texte: 'Texte fictif du chapitre.', parties: 1, questions: [], sources: [] }));   // texte du chapitre (la page le déroule dans le fil)
       if (route_ === 'course-outline') return route.fulfill(json(options.outline || D.OUTLINE));
       if (route_ === 'course-turn') { const r = options.turn ? options.turn(corps) : { statut: 200, corps: { success: true, reponse: 'Réponse fictive du professeur.' } }; return route.fulfill(json(r.corps, r.statut)); }
       if (route_ === 'course-point') { const r = options.point ? options.point(corps) : { statut: 200, corps: { success: true, signal: 'compris', source: 'verifie', reformulation: 'Réponse fictive.' } }; return route.fulfill(json(r.corps, r.statut)); }

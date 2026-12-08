@@ -16,25 +16,50 @@ test.describe('Mon espace — fenêtre du cockpit', () => {
   test.beforeEach(async ({}, testInfo) => { test.skip(!desktop(testInfo), 'cockpit : mise en page bureau (le mobile a son propre test)'); });
 
   for (const { l, h } of LARGEURS) {
-    test(`connecté, ${l} px : « Mon cours » par défaut, aucun défilement interne, aucun chevauchement avec les 3 boutons`, async ({ page }) => {
+    test(`connecté, ${l} px : région « Mon cours » dans le cockpit (iframe, tailles, lien d'ouverture), menu « Mon espace élève », aucun débordement`, async ({ page }) => {
+      // Page validée (B13, lue sur origin/main) : le cours s'ouvre dans un PANNEAU iframe du cockpit, plus dans l'ancienne vitre. #v-espace existe mais reste caché tant que « Mon cours » est la rubrique active.
       await page.setViewportSize({ width: l, height: h });
       const sim = await installer(page, { me: 'ok' });
       await etatPropre(page);
       await page.goto(ESPACE, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('#v-espace')).toBeVisible();
-      await expect(page.locator('#a-cours'), 'bouton « Aller en cours » visible').toBeVisible();
+      const panneau = page.getByRole('region', { name: /Mon cours|My course/ });
+      await expect(panneau).toBeVisible();
+      const tailles = page.getByRole('group', { name: /Taille du cours|Course size/ }).getByRole('button');
+      await expect(tailles, 'quatre tailles : Petit, Moyen, Grand, Plein écran').toHaveCount(4);
+      expect(await tailles.locator('xpath=self::*[@aria-pressed="true"]').count(), 'une seule taille active').toBe(1);
+      await expect(page.locator('#a-cours'), 'lien « Ouvrir dans un onglet »').toBeVisible();
       await expect(page.locator('#a-cours')).toHaveAttribute('href', /\/thefactory\/mon-espace\/cours\/$/);
-      const m = await page.evaluate(() => {
-        const mesure = (sel) => { const e = document.querySelector(sel); return e && getComputedStyle(e).display !== 'none' ? e.scrollHeight - e.clientHeight : null; };
-        const vitre = document.querySelector('.vitre'); const ecrans = [...document.querySelectorAll('.ecrans .ecran')].map((e) => e.getBoundingClientRect().top);
-        return { vitre: mesure('.vitre'), panneau: mesure('.panneau'), ecart: vitre && ecrans.length ? Math.min(...ecrans) - vitre.getBoundingClientRect().bottom : null };
-      });
-      expect(m.vitre, 'la fenêtre centrale ne défile pas en interne').toBeLessThanOrEqual(2);
-      expect(m.panneau, 'le menu de droite n\'est coupé à aucun endroit').toBeLessThanOrEqual(2);
-      expect(m.ecart, 'la fenêtre finit au moins 8 px au-dessus des boutons Anthropic / OpenAI Academy / Google').toBeGreaterThanOrEqual(8);
+      await expect(page.locator('#f-cours'), 'iframe du cours').toHaveAttribute('title', /Mon cours|My course/);
+      await expect(page.getByRole('heading', { name: /Mon espace élève|My student space/ })).toBeVisible();
+      await expect(page.locator('#panneau button.entree[data-vue="cours"]'), 'rubrique « Mon cours » du menu').toBeVisible();
+      await expect(page.locator('#v-espace'), 'la vue « espace » est cachée tant que « Mon cours » est active').toBeHidden();
+      expect(await sansDebordementHorizontal(page), 'éléments débordants').toEqual([]);
       expect(sim.horsSimulation, 'aucun appel hors simulation').toEqual([]);
     });
   }
+
+  test('taille du cours : Grand devient la taille active (taille par défaut, mémorisation entre visites et Échap du plein écran : À DÉCIDER, non testés)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const sim = await installer(page, { me: 'ok' });
+    await etatPropre(page);
+    await page.goto(ESPACE, { waitUntil: 'domcontentloaded' });
+    const grand = page.getByRole('group', { name: /Taille du cours|Course size/ }).locator('[data-taille="grand"]');
+    await grand.click();
+    await expect(grand).toHaveAttribute('aria-pressed', 'true');
+    expect(sim.horsSimulation).toEqual([]);
+  });
+
+  test('menu « Mon espace élève » : la rubrique « Mes informations » montre la vue « espace » (cartes), « Mon cours » la ferme', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const sim = await installer(page, { me: 'ok' });
+    await etatPropre(page);
+    await page.goto(ESPACE, { waitUntil: 'domcontentloaded' });
+    await page.locator('#panneau button.entree[data-vue="info"]').click();
+    await expect(page.getByRole('region', { name: /Mon cours|My course/ })).toBeHidden();
+    await page.locator('#panneau button.entree[data-vue="cours"]').click();
+    await expect(page.getByRole('region', { name: /Mon cours|My course/ })).toBeVisible();
+    expect(sim.horsSimulation).toEqual([]);
+  });
 
   test('déconnecté (401) : formulaire et démo visibles, sans défilement ni chevauchement', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -56,7 +81,7 @@ test.describe('Mon espace — mobile 390 px', () => {
     const sim = await installer(page, { me: 'ok' });
     await etatPropre(page);
     await page.goto(ESPACE, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('#v-espace')).toBeVisible();
+    await expect(page.getByRole('region', { name: /Mon cours|My course/ })).toBeVisible();
     expect(await sansDebordementHorizontal(page), 'éléments débordants').toEqual([]);
     expect(sim.horsSimulation).toEqual([]);
   });
@@ -91,28 +116,30 @@ test.describe('Page du cours', () => {
     expect(sim.horsSimulation).toEqual([]);
   });
 
-  test('un point devient « vert » seulement quand le serveur répond « compris », jamais sur un clic', async ({ page }) => {
+  test('question du chapitre : UNE à la fois, la réponse part au serveur (course-turn) et rien ne devient « vert » sur un simple clic (Redmine 405, n°10-12)', async ({ page }, testInfo) => {
+    // À DÉCIDER (non testé ici, pas de complaisance) : le passage au vert d'un chapitre sur réponse « compris » du serveur avec les questions de chapitre (le test d'origine passait par course-point, qui n'est plus appelé pour ces questions) ; le jugement juste/partiel/faux du Prof relève d'analyzor.
+    testInfo.annotations.push({ type: 'a-decider', description: 'passage au vert sur réponse serveur pour les questions de chapitre ; jugement du Prof (analyzor)' });
     await page.setViewportSize({ width: 1366, height: 768 });
-    let essais = 0;
-    const sim = await installer(page, { me: 'ok', point: () => ({ statut: 200, corps: { success: true, signal: ++essais > 1 ? 'compris' : 'a_revoir', source: 'verifie', reformulation: 'Réponse fictive.' } }) });
+    const chapitre = { success: true, disponible: true, titre: 'Chapitre simulé', texte: 'Texte fictif du chapitre.', parties: 1, sources: [],
+      questions: [{ enonce: 'Question un fictive ?', type: 'choix', choix: ['Réponse A', 'Réponse B'] }, { enonce: 'Question deux fictive ?', type: 'choix', choix: ['Réponse C', 'Réponse D'] }] };
+    const sim = await installer(page, { me: 'ok', chapitre });
     await etatPropre(page);
     await page.goto(COURS, { waitUntil: 'domcontentloaded' });
-    await page.locator('#chat .chip.go').first().click();          // « Commencer » : le professeur présente le chapitre
-    await page.locator('#vc').click();                              // vérifier ma compréhension : le point apparaît dans le fil
-    await page.locator('#chat .chip:not(.go)').first().click();    // 1er essai : « à revoir »
-    await expect(page.locator('#seg i.f'), 'rien n\'est vert après un clic seul').toHaveCount(0);
-    expect(essais).toBe(1);
-    await page.locator('#chat .chip:not(.go):not(:disabled)').first().click();   // 2e essai : « compris » renvoyé par le serveur
-    await expect.poll(() => essais).toBe(2);
-    await page.locator('#champ').fill('réponse ouverte'); await page.locator('#champ').press('Enter');   // point ouvert
-    await page.locator('#champ').fill('réponse ouverte bis'); await page.locator('#champ').press('Enter');
-    await expect(page.locator('#seg i.f'), 'le chapitre est vert quand tous ses points sont validés par le serveur').toHaveCount(1);
+    await page.locator('#chat .chip.go').first().click();                       // « Commencer » : le chapitre est présenté
+    const chat = page.locator('#chat');
+    await expect(chat).toContainText(/Question 1 sur 2|Question 1 of 2/i);
+    await expect(chat, 'une seule question à la fois').not.toContainText(/Question 2 (sur|of) 2/i);
+    await expect(page.locator('#seg i.f'), 'rien n\'est vert avant toute réponse').toHaveCount(0);
+    await chat.getByRole('button', { name: 'Réponse A' }).click();
+    await expect(page.locator('#seg i.f'), 'rien n\'est vert sur un simple choix, sans validation').toHaveCount(0);
+    await chat.getByRole('button', { name: /Valider mon choix|Confirm my choice/ }).click();
+    await expect.poll(() => sim.appels.filter((a) => a.route === 'course-turn' && /Réponse A/.test(a.corps.message || '') && /Question un fictive/.test(a.corps.message || '')).length, { timeout: 4000 }).toBe(1);
     expect(sim.horsSimulation).toEqual([]);
   });
 
   for (const [code, statut] of Object.entries(D.REFUS)) {
     test(`refus « ${code} » (${statut}) : le texte dit quoi faire, avec une action visible, jamais le code brut`, async ({ page }) => {
-      if (['second_factor_needed', 'month_not_active', 'not_member'].includes(code)) attenduEnEchec(test, 'défaut réel (29/11) : le message 403 n\'est pas accompagné d\'un lien vers Mon espace ; correction dans une PR sites-internet séparée, pas encore ouverte');
+      if (code === 'second_factor_needed') attenduEnEchec(test, 'défaut réel : le message 403 « second facteur requis » n\'est pas accompagné d\'un lien vers Mon espace (month_not_active et not_member sont corrigés : leurs tests passent maintenant, plus attendus en échec)');
       await page.setViewportSize({ width: 1366, height: 768 });
       const sim = await installer(page, { me: 'ok', turn: () => ({ statut, corps: { success: false, errorCode: code } }) });
       await etatPropre(page);
@@ -146,16 +173,16 @@ test.describe('Page du cours', () => {
 test.describe('Parcours de connexion', () => {
   test.beforeEach(async ({}, testInfo) => { test.skip(!desktop(testInfo), 'parcours : bureau'); });
 
-  test('?retour=cours : connecté, on est renvoyé sur la page du cours', async ({ page }) => {
+  test('?retour=cours : connecté, le cours est DANS le cockpit (rubrique « Mon cours »), plus de redirection vers une autre page', async ({ page }) => {
     const sim = await installer(page, { me: 'ok' });
     await etatPropre(page);
     await page.goto(ESPACE + '?retour=cours', { waitUntil: 'domcontentloaded' });
-    await page.waitForURL(/\/thefactory\/mon-espace\/cours\/$/, { timeout: 6000 });
+    await expect(page.getByRole('region', { name: /Mon cours|My course/ })).toBeVisible();
+    expect(new URL(page.url()).pathname, 'on reste dans Mon espace').toBe('/thefactory/mon-espace/');
     expect(sim.horsSimulation).toEqual([]);
   });
 
-  test('?retour=cours : déconnecté, le formulaire s\'affiche ; après le lien reçu par e-mail (jeton factice), retour sur le cours', async ({ page }) => {
-    let connecte = false;
+  test('?retour=cours : déconnecté, le formulaire s\'affiche ; après le lien reçu par e-mail (jeton factice), on arrive sur « Mon cours » dans le cockpit', async ({ page }) => {
     const sim = await installer(page, { me: 401 });
     await etatPropre(page);
     await page.goto(ESPACE + '?retour=cours', { waitUntil: 'domcontentloaded' });
@@ -163,9 +190,8 @@ test.describe('Parcours de connexion', () => {
     await page.unroute('**/*');
     const sim2 = await installer(page, { me: 'ok' });                       // la session existe maintenant (échange du jeton simulé)
     await page.goto(ESPACE + '?token=JETON_FACTICE_0123456789', { waitUntil: 'domcontentloaded' });
-    await page.waitForURL(/\/thefactory\/mon-espace\/cours\/$/, { timeout: 6000 });
+    await expect(page.getByRole('region', { name: /Mon cours|My course/ })).toBeVisible();
     expect(sim.horsSimulation.concat(sim2.horsSimulation)).toEqual([]);
-    expect(connecte).toBe(false);
   });
 
   test('session « premier facteur » : un écran de seconde vérification est proposé (écran MANQUANT : à construire avant d\'activer FACTORY_2FA)', async ({ page }) => {

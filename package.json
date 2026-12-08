@@ -6,7 +6,9 @@
     "test:e2e-signature": "playwright test --config=playwright.e2e-signature.config.js",
     "test:security:analyzor": "playwright test --config=playwright.security.config.js",
     "test:communicator": "playwright test tests/site/communicator-bulle.spec.js --project=desktop-chromium --reporter=line",
-    "test:site": "playwright test tests/site --project=desktop-chromium --reporter=line"
+    "test:site": "playwright test tests/site --project=desktop-chromium --reporter=line",
+    "test:communicator-matrice": "playwright test --config=playwright.communicator.config.js",
+    "test:communicator-identite": "playwright test --config=playwright.communicator.config.js --grep \"Compta · (Main|Appli)|Comptacopro · (Main|Appli)|SMC · Main · smcdemo|Briqueterie|Emprunt\""
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0"
