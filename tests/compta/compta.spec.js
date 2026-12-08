@@ -18,7 +18,9 @@ test.describe('Compta — démo connectée (sans compte, lecture seule)', () => 
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
   });
 
-  test('aucun débordement horizontal à 390 px', async ({ page }) => {
+  test('aucun débordement horizontal à 390 px', async ({ page }, testInfo) => {
+    // ATTENDU EN ÉCHEC en mobile 390 px : /demo/* redirige (302) vers script.google.com ; la barre d'avertissement de l'enveloppe Google Apps Script impose ≈ 399 px (≈ 9 px de trop), non corrigeable côté pages, tant que NODE_RELAY_URL n'est pas actif (sortie d'Apps Script : #476). Dès que le relais sert la démo, ce test passe : test.fail le signale alors comme un échec NORMAL (« attendu en échec mais passé »), donc aucune tolérance silencieuse.
+    if (testInfo.project.name === 'mobile-390px') test.fail(true, 'enveloppe Google Apps Script (≈ 399 px) tant que NODE_RELAY_URL n\'est pas actif — #476');
     await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
     await cadre.getByText('STRUCTORY — JOURNAL', { exact: false }).first().waitFor({ timeout: 15000 });
