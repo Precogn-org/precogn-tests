@@ -33,7 +33,7 @@ module.exports = {
     present('Comptacopro', 'Main', 'comptacoprodemo', 'https://structory.ai/demo/comptacopro?lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
     present('Comptacopro', 'Appli', 'comptacoprodemo', 'https://structory.ai/demo/comptacopro?app=1&lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, contexte: CTX_REGLAGES }),
     nonTeste('Comptacopro', 'Addon', 'comptacoprodemo', 'volet Sheet : classeur Google connecté requis', 'A06'),
-    absent('Comptacopro', 'Game', 'comptacoprodemo', '404 sur /comptacopro-game/, /compta-copro-game/, /copro-game/ (adresse du Game Comptacopro non communiquée)', 'A06'),
+    absent('Comptacopro', 'Game', 'comptacoprodemo', 'Game Comptacopro pas encore en ligne (404 normal) : sites-internet #575 en attente de fusion, adresse à confirmer par A06 (/comptacopro/game/ ou /comptacopro-game/) ; pas de Communicator dans cette page selon A06', 'A06'),
     // --- JdB (A04) ---
     present('JdB', 'Main', 'jdbdemo', 'https://structory.ai/demo/jdb', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'navigator #158 (colonne Communicator absente tant que non déployée)' }),
     present('JdB', 'Appli', 'jdbdemo', 'https://structory.ai/jdb-app/a-traiter?orgId=jdbdemo', { bouton: 'a#communicator', message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'A04 (le bouton doit aboutir à une page AVEC Communicator)' }),
