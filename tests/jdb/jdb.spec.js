@@ -19,9 +19,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
   });
 
-  test('aucun débordement horizontal à 390 px', async ({ page }, testInfo) => {
-    // ATTENDU EN ÉCHEC en mobile 390 px : /demo/* redirige (302) vers script.google.com ; la barre d'avertissement de l'enveloppe Google Apps Script impose ≈ 399 px (≈ 9 px de trop), non corrigeable côté pages, tant que NODE_RELAY_URL n'est pas actif (sortie d'Apps Script : #476). Dès que le relais sert la démo, ce test passe : test.fail le signale alors comme un échec NORMAL (« attendu en échec mais passé »), donc aucune tolérance silencieuse.
-    if (testInfo.project.name === 'mobile-390px') test.fail(true, 'enveloppe Google Apps Script (≈ 399 px) tant que NODE_RELAY_URL n\'est pas actif — #476');
+  test('aucun débordement horizontal à 390 px', async ({ page }) => {
     // Constaté UNE FOIS en local (~9px, bannière Google "application non vérifiée" -- voir issue
     // #6) mais NON reproduit sur le runner CI (banière absente selon IP/compte Google) : pas assez
     // stable pour un test.fail() déterministe. Laissé en test normal ; si ça redevient rouge en CI,
