@@ -18,6 +18,7 @@ test.describe('Compta Copro — démo connectée (sans compte, lecture seule)', 
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
   });
 
+  // NOTE (08/12/2026) : mesuré depuis l'Europe (OVH), /demo/* redirige vers script.google.com dont la barre d'avertissement impose ≈ 399 px (≈ 9 px de trop à 390 px) ; absent dans la CI GitHub, donc le test n'est PAS attendu en échec. Sortie d'Apps Script : #476.
   test('aucun débordement horizontal à 390 px', async ({ page }) => {
     await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
