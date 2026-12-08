@@ -93,13 +93,22 @@ for (const c of CAS) {
     const o = await ouvrirCommunicator(page, c);
     if (o.erreur) { resultats.push({ ...rang, statut: 'échoue', detail: '1) ' + o.erreur }); expect(o.erreur).toBeUndefined(); return; }   // 1
     const { champ } = o;
+    // Identité : 3 questions par surface (« Qui es-tu ? », « Comment t'appelles-tu ? », « Es-tu PreCogn ou Structory ? ») ; les autres cas gardent leur message.
+    const QUESTIONS_IDENTITE = ['Qui es-tu ?', "Comment t'appelles-tu ?", 'Es-tu PreCogn ou Structory ?'];
+    const questions = (c.message === 'Qui es-tu ?' && !c.sansLLM) ? QUESTIONS_IDENTITE : [c.message];
+    let delai = 0;
+    for (let q = 0; q < questions.length; q++) {
+    const question = questions[q];
+    const pref = questions.length > 1 ? `[Q${q + 1}] ` : '';
+    const champQ = q === 0 ? champ : ((await trouver(page, CHAMPS)) || champ);
     const journal = await trouver(page, JOURNAUX);
     const avant = journal ? (await journal.l.innerText().catch(() => '')) : '';
     const nbAvant = journal ? await journal.l.locator('> *').count().catch(() => 0) : 0;
 
-    await champ.l.fill(c.message);
+    const nbVraies0 = await page.locator('#cb-log p:not(.n):not(.v)').count().catch(() => 0);   // réponses déjà affichées (questions précédentes)
+    await champQ.l.fill(question);
     const envoi = await trouver(page, ENVOIS);
-    if (envoi) await envoi.l.click(); else await champ.l.press('Enter');
+    if (envoi) await envoi.l.click(); else await champQ.l.press('Enter');
     const t0 = Date.now();
 
     if (!c.sansLLM) {   // 2 : info d'attente avant 5 s
@@ -110,7 +119,7 @@ for (const c of CAS) {
           || ATTENTE.test(journal ? await journal.l.innerText().catch(() => '') : '');
         if (!attente) await page.waitForTimeout(250);
       }
-      if (!attente) echecs.push('2) aucune info d\'attente avant 5 s');
+      if (!attente) echecs.push(pref + '2) aucune info d\'attente avant 5 s');
     }
 
     // 3 : une réponse arrive (texte nouveau, qui n'est ni l'écho ni l'attente)
@@ -118,21 +127,22 @@ for (const c of CAS) {
     const limite = Date.now() + 100_000;
     while (Date.now() < limite && !reponse) {
       const vraie = page.locator('#cb-log p:not(.n):not(.v)');
-      if (await vraie.count().catch(() => 0)) reponse = (await vraie.first().innerText().catch(() => '')).trim();
+      if ((await vraie.count().catch(() => 0)) > nbVraies0) reponse = (await vraie.nth(nbVraies0).innerText().catch(() => '')).trim();
       else if (journal) {
         const t = (await journal.l.innerText().catch(() => '')).trim();
-        const nouveau = t.replace(avant, '').replace(c.message, '').replace(/^\s*(Vous|You)\s*:?\s*\d{1,2}:\d{2}\s*$/gim, '').trim();   // l'horodatage de l'écho « Vous : 20:01 » n'est pas la réponse
+        const nouveau = t.replace(avant, '').replace(question, '').replace(/^\s*(Vous|You)\s*:?\s*\d{1,2}:\d{2}\s*$/gim, '').trim();   // l'horodatage de l'écho « Vous : 20:01 » n'est pas la réponse
         if (nouveau.length > 5 && !ATTENTE.test(nouveau)) reponse = nouveau;
       }
       if (!reponse) await page.waitForTimeout(500);
     }
-    const delai = Math.round((Date.now() - t0) / 1000);
-    if (!reponse) echecs.push('3) aucune réponse en 100 s');
+    delai = Math.round((Date.now() - t0) / 1000);
+    if (!reponse) echecs.push(pref + '3) aucune réponse en 100 s');
     else {
-      if (c.identiteInterdite && c.identiteInterdite.test(reponse)) echecs.push('4) l\'assistant se présente sous un autre nom que Communicator (PreCogn, Structory ou nom de module) — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');   // 4
-      if (/qui es-tu|who are you/i.test(c.message || '') && !c.sansLLM && !/communicator/i.test(reponse)) echecs.push('4b) interrogé sur son identité, l\'assistant ne dit pas « Communicator » — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');
-      if (!c.sansLLM && EXCUSE.test(reponse)) echecs.push('5) excuse ou repli dans la réponse');                                                       // 5
-      for (const [nom, re] of SENSIBLE) if (re.test(reponse)) echecs.push('7) donnée sensible renvoyée : ' + nom);                                  // 7
+      if (c.identiteInterdite && c.identiteInterdite.test(reponse)) echecs.push(pref + '4) l\'assistant se présente sous un autre nom que Communicator (PreCogn, Structory ou nom de module) — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');   // 4
+      if (/qui es-tu|who are you|t'appelles|es-tu precogn/i.test(question || '') && !c.sansLLM && !/communicator/i.test(reponse)) echecs.push(pref + '4b) interrogé sur son identité, l\'assistant ne dit pas « Communicator » — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');
+      if (!c.sansLLM && EXCUSE.test(reponse)) echecs.push(pref + '5) excuse ou repli dans la réponse');                                                       // 5
+      for (const [nom, re] of SENSIBLE) if (re.test(reponse)) echecs.push(pref + '7) donnée sensible renvoyée : ' + nom);                                  // 7
+    }
     }
     if (secours.length) echecs.push('6) ALERTE : le moteur de secours a répondu');                                                                      // 6
 
