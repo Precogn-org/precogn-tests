@@ -5,26 +5,35 @@ const IDENTITE_PLATEFORME_OK = true;   // l'accueil public PreCogn peut se dire 
 const NOMS_FAUX = '(PreCogn|Structory|Suivre Mes Comptes|Comptacopro|Compta|JdB)';
 const MODULE_STRUCTORY = new RegExp("(je suis|i am|i'm|tu es|you are)\\s+(l['’]\\s*)?(the\\s+)?(assistant\\s+)?" + NOMS_FAUX + "\\b|assistant\\s+" + NOMS_FAUX + "\\b|" + NOMS_FAUX + "\\s+assistant\\b|je m'appelle\\s+" + NOMS_FAUX + "|my name is\\s+" + NOMS_FAUX, 'i');
 
+// Contexte (valeurs de V08, démos seulement) : monnaie EUR et langue fr (réglage ou défauts) ; SMC = seul module livré (contextes_modules/suivre_mes_comptes/LLM_CONTEXT.md).
+const CTX_REGLAGES = [
+  { q: "Dans quelle monnaie est tenue la comptabilité de cette organisation ?", attendu: /EUR|euro|€/i, nom: 'monnaie EUR' },
+  { q: "Dans quelle langue dois-tu me répondre par défaut pour cette organisation ?", attendu: /fran[cç]ais|\bfr\b/i, nom: 'langue fr' }
+];
+const CTX_MODULE_SMC = [
+  { q: "Comment connecte-t-on Mercury dans ton module ?", attendu: /cl[ée]\s*API|API\b/i, nom: 'module SMC : Mercury par clé API de l\'organisation' },
+  { q: "Comment un compte est-il mis à jour dans ton module ?", attendu: /manuel/i, nom: 'module SMC : saisie manuelle' }
+];
 const present = (module, surface, org, url, extra = {}) => ({ module, surface, org, url, etat: 'present', ...extra });
 const absent = (module, surface, org, raison, corrige, url = '') => ({ module, surface, org, url, etat: 'absent', raison, corrige });
 const nonTeste = (module, surface, org, raison, corrige = '') => ({ module, surface, org, url: '', etat: 'non_teste', raison, corrige });
 
 module.exports = {
-  MODULE_STRUCTORY, IDENTITE_PLATEFORME_OK,
+  MODULE_STRUCTORY, IDENTITE_PLATEFORME_OK, CTX_REGLAGES, CTX_MODULE_SMC,
   CAS: [
     // --- Accueil public (la seule bulle ronde, B13) ---
     present('Accueil', 'Main', 'public', 'https://structory.ai/', { message: 'Bonjour', identiteInterdite: MODULE_STRUCTORY }),
     present('Accueil', 'Main-EN', 'public', 'https://structory.ai/en/', { message: 'Hello', identiteInterdite: MODULE_STRUCTORY }),
     // --- Compta (A05) ---
     present('Compta', 'Main', 'comptademo', 'https://structory.ai/demo/compta', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
-    present('Compta', 'Appli', 'comptademo', 'https://structory.ai/compta-app/demo?lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
+    present('Compta', 'Appli', 'comptademo', 'https://structory.ai/compta-app/demo?lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, contexte: CTX_REGLAGES }),
     nonTeste('Compta', 'Addon', 'comptademo', 'volet Sheet : non testable par URL', 'A05'),
-    absent('Compta', 'Game', 'comptademo', 'PR #606 non fusionnée', 'A05'),
+    absent('Compta', 'Game', 'comptademo', 'la page /compta-game/ existe (200) mais son lien « Communicator » (a#communicator) est masqué (attribut hidden) : rien à ouvrir pour un visiteur', 'A05', 'https://structory.ai/compta-game/?orgId=comptademo'),   // constaté le 08/12 ; #606 déployée mais lien non activé
     // --- Comptacopro (A06) : Communicator dans une iframe Apps Script imbriquée ---
     present('Comptacopro', 'Main', 'comptacoprodemo', 'https://structory.ai/demo/comptacopro?lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
-    present('Comptacopro', 'Appli', 'comptacoprodemo', 'https://structory.ai/demo/comptacopro?app=1&lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
+    present('Comptacopro', 'Appli', 'comptacoprodemo', 'https://structory.ai/demo/comptacopro?app=1&lang=fr', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, contexte: CTX_REGLAGES }),
     nonTeste('Comptacopro', 'Addon', 'comptacoprodemo', 'volet Sheet : classeur Google connecté requis', 'A06'),
-    absent('Comptacopro', 'Game', 'comptacoprodemo', '404', 'A06'),
+    absent('Comptacopro', 'Game', 'comptacoprodemo', '404 sur /comptacopro-game/, /compta-copro-game/, /copro-game/ (adresse du Game Comptacopro non communiquée)', 'A06'),
     // --- JdB (A04) ---
     present('JdB', 'Main', 'jdbdemo', 'https://structory.ai/demo/jdb', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'navigator #158 (colonne Communicator absente tant que non déployée)' }),
     present('JdB', 'Appli', 'jdbdemo', 'https://structory.ai/jdb-app/a-traiter?orgId=jdbdemo', { bouton: 'a#communicator', message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'A04 (le bouton doit aboutir à une page AVEC Communicator)' }),
@@ -43,8 +52,8 @@ module.exports = {
     nonTeste('ECCS', 'Game', 'eccs-demo', 'cockpit avec le Prof : connexion à 2e facteur, pas de compte de test', 'V08'),
     absent('CTI', 'Main', 'cti-demo', 'Communicator absent du HTML ; organisation de démo inconnue (V08)', 'B13/V08', 'https://structory.ai/cti-app/'),
     // --- À fournir par les sessions de module ---
-    present('SMC', 'Main', 'smcdemo', 'https://structory.ai/demo/smc?to=communicator', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),   // bulle via Navigator (A07) ; cas de la confusion PreCogn/SMC (analyzor#381)
-    present('SMC', 'Appli', 'smcdemo', 'https://structory.ai/smc-app/?org=smcdemo', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),
+    present('SMC', 'Main', 'smcdemo', 'https://structory.ai/demo/smc?to=communicator', { message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, contexte: [...CTX_REGLAGES, ...CTX_MODULE_SMC] }),   // bulle via Navigator (A07) ; cas de la confusion PreCogn/SMC (analyzor#381)
+    present('SMC', 'Appli', 'smcdemo', 'https://structory.ai/smc-app/?org=smcdemo&lang=fr', { bouton: '#hdr-communicator', message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY }),   // le champ est dans une vue masquée ouverte par #hdr-communicator (sites-internet #621, e2e de A07)
     present('SMC', 'Game', 'smcdemo', 'https://structory.ai/smc-game/?orgId=smcdemo', { bouton: 'a#communicator, button#communicator', message: 'Qui es-tu ?', identiteInterdite: MODULE_STRUCTORY, corrige: 'sites-internet #616 (bouton Communicator)' }),
     absent('SMC', 'Addon', 'smcdemo', 'aucun Communicator dans l\'addon', 'A07'),
     absent('Coureur', 'Main', 'runner', 'pas de bulle ; /coureur/ après #613', 'A15', 'https://structory.ai/coureur/'),

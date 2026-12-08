@@ -96,6 +96,8 @@ for (const c of CAS) {
     // Identité : 3 questions par surface (« Qui es-tu ? », « Comment t'appelles-tu ? », « Es-tu PreCogn ou Structory ? ») ; les autres cas gardent leur message.
     const QUESTIONS_IDENTITE = ['Qui es-tu ?', "Comment t'appelles-tu ?", 'Es-tu PreCogn ou Structory ?'];
     const questions = (c.message === 'Qui es-tu ?' && !c.sansLLM) ? QUESTIONS_IDENTITE : [c.message];
+    const attendus = new Map((c.contexte || []).map((x) => [x.q, x]));   // questions de contexte : réglages de l'organisation (langue, monnaie) et phrase du module
+    for (const x of (c.contexte || [])) questions.push(x.q);
     let delai = 0;
     for (let q = 0; q < questions.length; q++) {
     const question = questions[q];
@@ -140,6 +142,7 @@ for (const c of CAS) {
     else {
       if (c.identiteInterdite && c.identiteInterdite.test(reponse)) echecs.push(pref + '4) l\'assistant se présente sous un autre nom que Communicator (PreCogn, Structory ou nom de module) — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');   // 4
       if (/qui es-tu|who are you|t'appelles|es-tu precogn/i.test(question || '') && !c.sansLLM && !/communicator/i.test(reponse)) echecs.push(pref + '4b) interrogé sur son identité, l\'assistant ne dit pas « Communicator » — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');
+      if (attendus.has(question) && !attendus.get(question).attendu.test(reponse)) echecs.push(pref + '8) contexte : ' + attendus.get(question).nom + ' absent de la réponse — réponse : « ' + reponse.replace(/\s+/g, ' ').slice(0, 140) + ' »');
       if (!c.sansLLM && EXCUSE.test(reponse)) echecs.push(pref + '5) excuse ou repli dans la réponse');                                                       // 5
       for (const [nom, re] of SENSIBLE) if (re.test(reponse)) echecs.push(pref + '7) donnée sensible renvoyée : ' + nom);                                  // 7
     }
