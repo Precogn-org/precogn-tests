@@ -35,7 +35,7 @@ const MODULES_VIA_DEMO_GENERIQUE = {
   compta: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
   comptacopro: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
   green: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
-  jdb: { marqueur: 'JOURNAL DE BANQUE', iframe: true, attendre: 'networkidle' },
+  jdb: { marqueur: 'JOURNAL DE BANQUE', iframe: true, attendre: 'load' },   // 16/12/2026 : 'networkidle' n'arrive plus jamais avec Apps Script (30 s dépassées chaque jour), 'load' comme les autres
   smc: { marqueur: 'PATRIMOINE TOTAL', iframe: false, attendre: 'load' },
 };
 
