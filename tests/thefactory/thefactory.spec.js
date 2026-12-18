@@ -13,7 +13,9 @@ test.describe('THE FACTORY — page vitrine', () => {
   test('precogn.org/thefactory/ charge et propose un lien de paiement', async ({ page }) => {
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(e.message));
-    page.on('console', msg => { if (msg.type() === 'error') erreurs.push(msg.text()); });
+    // Seule exception : la balise Cloudflare Web Analytics, injectée par Cloudflare (pas par la page) et bloquée par la CSP du site.
+    // Ce n'est pas un défaut de la page ni du lien de paiement ; signalé à part sur Redmine n° 542 / n° 334.
+    page.on('console', msg => { if (msg.type() === 'error' && !/static\.cloudflareinsights\.com\/beacon/.test(msg.text())) erreurs.push(msg.text()); });
     const reponse = await page.goto('https://precogn.org/thefactory/');
     expect(reponse.status(), 'code HTTP').toBeLessThan(400);
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);

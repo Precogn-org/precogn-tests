@@ -16,7 +16,7 @@ test.describe('Mon espace — fenêtre du cockpit', () => {
   test.beforeEach(async ({}, testInfo) => { test.skip(!desktop(testInfo), 'cockpit : mise en page bureau (le mobile a son propre test)'); });
 
   for (const { l, h } of LARGEURS) {
-    test(`connecté, ${l} px : région « Mon cours » dans le cockpit (iframe, tailles, lien d'ouverture), menu « Mon espace élève », aucun débordement`, async ({ page }) => {
+    test(`connecté, ${l} px : région « Mon cours » dans le cockpit (iframe, loupe, lien d'ouverture), menu « Mon espace élève », aucun débordement`, async ({ page }) => {
       // Page validée (B13, lue sur origin/main) : le cours s'ouvre dans un PANNEAU iframe du cockpit, plus dans l'ancienne vitre. #v-espace existe mais reste caché tant que « Mon cours » est la rubrique active.
       await page.setViewportSize({ width: l, height: h });
       const sim = await installer(page, { me: 'ok' });
@@ -24,9 +24,12 @@ test.describe('Mon espace — fenêtre du cockpit', () => {
       await page.goto(ESPACE, { waitUntil: 'domcontentloaded' });
       const panneau = page.getByRole('region', { name: /Mon cours|My course/ });
       await expect(panneau).toBeVisible();
-      const tailles = page.getByRole('group', { name: /Taille du cours|Course size/ }).getByRole('button');
-      await expect(tailles, 'quatre tailles : Petit, Moyen, Grand, Plein écran').toHaveCount(4);
-      expect(await tailles.locator('xpath=self::*[@aria-pressed="true"]').count(), 'une seule taille active').toBe(1);
+      // Depuis sites-internet n° 636 (10/12) : les 4 tailles fixes sont remplacées par une LOUPE (−, +, plein écran) et une poignée de déplacement (Redmine n° 542).
+      const loupe = page.getByRole('group', { name: /Zoom de la fenêtre du cours|Course window zoom/ });
+      await expect(loupe.getByRole('button'), 'loupe : Réduire, Agrandir, Plein écran').toHaveCount(3);
+      await expect(page.locator('#z-val'), 'zoom de départ').toHaveText(/^100\s?%$/);
+      await expect(page.locator('#z-plein'), 'plein écran inactif au départ').toHaveAttribute('aria-pressed', 'false');
+      await expect(page.locator('#z-poignee'), 'poignée de déplacement').toBeVisible();
       await expect(page.locator('#a-cours'), 'lien « Ouvrir dans un onglet »').toBeVisible();
       await expect(page.locator('#a-cours')).toHaveAttribute('href', /\/thefactory\/mon-espace\/cours\/$/);
       await expect(page.locator('#f-cours'), 'iframe du cours').toHaveAttribute('title', /Mon cours|My course/);
@@ -38,14 +41,18 @@ test.describe('Mon espace — fenêtre du cockpit', () => {
     });
   }
 
-  test('taille du cours : Grand devient la taille active (taille par défaut, mémorisation entre visites et Échap du plein écran : À DÉCIDER, non testés)', async ({ page }) => {
+  test('loupe du cours : « + » agrandit (110 %), « Plein écran » devient actif, Échap le quitte', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     const sim = await installer(page, { me: 'ok' });
     await etatPropre(page);
     await page.goto(ESPACE, { waitUntil: 'domcontentloaded' });
-    const grand = page.getByRole('group', { name: /Taille du cours|Course size/ }).locator('[data-taille="grand"]');
-    await grand.click();
-    await expect(grand).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#z-plus').click();
+    await expect(page.locator('#z-val')).toHaveText(/^110\s?%$/);
+    const plein = page.locator('#z-plein');
+    await plein.click();
+    await expect(plein).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(plein).toHaveAttribute('aria-pressed', 'false');
     expect(sim.horsSimulation).toEqual([]);
   });
 
