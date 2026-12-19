@@ -15,7 +15,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
     page.on('console', msg => { if (msg.type() === 'error') erreurs.push(msg.text()); });
     await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
-    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
+    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 15000 });
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
   });
 
@@ -27,7 +27,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
     // c'est un signal réel à traiter, pas un faux positif à ignorer.
     await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
-    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
+    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 15000 });
     const debordants = await sansDebordementHorizontal(page);
     expect(debordants, `éléments débordants : ${debordants.join(', ')}`).toEqual([]);
   });
@@ -35,7 +35,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
   test('texte FR non mélangé avec de l\'anglais', async ({ page }) => {
     await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
-    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
+    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 15000 });
     const texte = await texteVisible(page);
     expect(texteMelange(texte, 'fr'), 'texte anglais inattendu dans la démo FR').toBe(false);
   });

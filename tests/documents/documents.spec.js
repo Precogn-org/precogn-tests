@@ -31,7 +31,7 @@ test.describe('Documents — démo anonyme', () => {
   test('JdB Main : le « JOURNAL DE BANQUE (validé) » (#journal) est affiché', async ({ page }) => {
     const cadre = await ouvrirDemo(page, 'jdb');
     await expect(cadre.locator('#journal').first()).toBeAttached({ timeout: 20000 });
-    await expect(cadre.getByText(/JOURNAL DE BANQUE/i).first()).toBeVisible();
+    await expect(cadre.getByText(/JOURNAL DE BANQUE/).filter({ visible: true }).first()).toBeVisible();   // majuscules + visible : pas le titre d'accueil caché de navigator 197
   });
 
   test('JdB Appli : /jdb-app/a-traiter.html montre le bloc « Journal validé » (#journal ou #journal-vide)', async ({ page }) => {
