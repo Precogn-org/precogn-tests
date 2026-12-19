@@ -1,8 +1,8 @@
 // Démo publique "Journal de banque" (orgId=jdbdemo, confirmé via /api/demo/orgs). Contenu rendu
 // dans un iframe Apps Script imbriqué (cross-origin, googleusercontent.com) -- voir cadreContenu()/
 // texteVisible() dans helpers.js, qui descendent jusqu'au vrai contenu au lieu du body (vide) de
-// la page hôte. `page.goto` attend toujours `networkidle` : cadreContenu() suppose les iframes
-// déjà attachés.
+// la page hôte. `page.goto` attend `load` (16/12/2026 : `networkidle` n'arrivait plus jamais avec
+// Apps Script, 30 s dépassées chaque jour en CI) ; le marqueur est ensuite attendu dans le cadre.
 const { test, expect } = require('@playwright/test');
 const { sansDebordementHorizontal, texteMelange, texteVisible, cadreContenu } = require('../helpers');
 
@@ -13,7 +13,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(e.message));
     page.on('console', msg => { if (msg.type() === 'error') erreurs.push(msg.text()); });
-    await page.goto(URL_DEMO, { waitUntil: 'networkidle' });
+    await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
     await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
@@ -25,7 +25,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
     // #6) mais NON reproduit sur le runner CI (banière absente selon IP/compte Google) : pas assez
     // stable pour un test.fail() déterministe. Laissé en test normal ; si ça redevient rouge en CI,
     // c'est un signal réel à traiter, pas un faux positif à ignorer.
-    await page.goto(URL_DEMO, { waitUntil: 'networkidle' });
+    await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
     await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
     const debordants = await sansDebordementHorizontal(page);
@@ -33,7 +33,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
   });
 
   test('texte FR non mélangé avec de l\'anglais', async ({ page }) => {
-    await page.goto(URL_DEMO, { waitUntil: 'networkidle' });
+    await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
     await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
     const texte = await texteVisible(page);
@@ -41,7 +41,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
   });
 
   test('action clé : rafraîchir le journal', async ({ page }) => {
-    await page.goto(URL_DEMO, { waitUntil: 'networkidle' });
+    await page.goto(URL_DEMO, { waitUntil: 'load' });
     const cadre = await cadreContenu(page);
     const bouton = cadre.getByText('rafraîchir', { exact: false });
     await bouton.waitFor({ timeout: 15000 });
