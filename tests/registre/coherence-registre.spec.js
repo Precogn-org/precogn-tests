@@ -35,7 +35,7 @@ const MODULES_VIA_DEMO_GENERIQUE = {
   compta: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
   comptacopro: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
   green: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
-  jdb: { marqueur: 'JOURNAL DE BANQUE', iframe: true, attendre: 'load' },   // 16/12/2026 : 'networkidle' n'arrive plus jamais avec Apps Script (30 s dépassées chaque jour), 'load' comme les autres
+  jdb: { marqueur: /JOURNAL DE BANQUE|BANK JOURNAL/, iframe: true, attendre: 'load' },   // 16/12/2026 : 'networkidle' n'arrive plus jamais avec Apps Script (30 s dépassées chaque jour), 'load' comme les autres ; 19/12 : FR « JOURNAL DE BANQUE », EN « BANK JOURNAL » (navigator 197), en majuscules pour ne pas prendre le titre d'accueil
   smc: { marqueur: 'PATRIMOINE TOTAL', iframe: false, attendre: 'load' },
 };
 
@@ -92,7 +92,7 @@ test.describe('Registre des démos — cohérence (lecture seule, sans clé)', (
         await page.goto(url, { waitUntil: attendre });
         const cadre = iframe ? await cadreContenu(page) : page;
         await expect(
-          cadre.getByText(marqueur, { exact: false }).first(),
+          cadre.getByText(marqueur, { exact: false }).filter({ visible: true }).first(),   // visible seulement : depuis navigator 197, un titre d'accueil caché (« Bienvenue dans Journal de Banque ») précède le journal
           `${module} (orgId=${v.orgId}, lang=${v.langue}) : contenu réel absent sur ${url} -- résolution de l'organisation probablement en échec`
         ).toBeVisible({ timeout: 15000 });
       }
