@@ -17,7 +17,7 @@ for (const c of CAS) {
     await page.locator('#cb-btn').click();
     await expect(page.locator('#cb-box')).toBeVisible();
     await page.locator('#cb-in').fill(c.message);
-    await page.locator('#cb-go').click();
+    await page.locator('#cb-in').press('Enter');   // n° 324 : plus de bouton « Envoyer » (22/12/2026), Entrée envoie
     const reponse = page.locator('#cb-log p:not(.n):not(.v)').first();
     await expect(reponse, 'aucune vraie réponse (repli, attente ou erreur)').toHaveText(/\S{2,}/, { timeout: 90_000 });
     const texte = (await reponse.innerText()).trim();
