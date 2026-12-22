@@ -3,7 +3,7 @@
 // (SMC, JdB, Green, Le coureur, L'emprunt, THE FACTORY) n'en ont pas, consigné en non applicable
 // dans docs/ECARTS.md.
 const { test, expect } = require('@playwright/test');
-const { sansDebordementHorizontal, verifierPwaInstallable, texteMelange, cadreContenu } = require('../helpers');
+const { sansDebordementHorizontal, verifierPwaInstallable, texteMelange, attendreTexteVisible } = require('../helpers');
 
 const URL_APP = 'https://structory.ai/compta-app/';
 // ?lang=fr explicite (pas le défaut du navigateur, qui dépend de la locale du runner) -- même
@@ -46,8 +46,7 @@ test.describe('Compta — déclinaison APP (PWA)', () => {
     const lien = page.getByRole('link', { name: 'Essayer la démo (sans compte)' });
     await lien.click();
     await page.waitForLoadState('domcontentloaded');
-    const cadre = await cadreContenu(page);
-    await cadre.getByText('Voici la démo', { exact: false }).first().waitFor({ timeout: 15000 });
+    await attendreTexteVisible(page, 'Voici la démo');
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
   });
 });

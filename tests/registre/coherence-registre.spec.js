@@ -20,7 +20,7 @@
 // (registre démo -> résolution -> Docling -> contenu affiché) fonctionne pour cette organisation
 // précise, et que le registre lui-même ne contient pas d'incohérence interne détectable sans clé.
 const { test, expect } = require('@playwright/test');
-const { cadreContenu } = require('../helpers');
+const { attendreTexteVisible } = require('../helpers');
 
 const URL_REGISTRE = 'https://structory.ai/api/demo/orgs';
 
@@ -32,11 +32,11 @@ const URL_REGISTRE = 'https://structory.ai/api/demo/orgs';
 // attendre : 'load' pour compta/comptacopro/green/smc (comme leurs propres tests/<module>/*.spec.js
 // existants), 'networkidle' pour jdb seulement (même choix que tests/jdb/jdb.spec.js).
 const MODULES_VIA_DEMO_GENERIQUE = {
-  compta: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
-  comptacopro: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
-  green: { marqueur: 'STRUCTORY — JOURNAL', iframe: true, attendre: 'load' },
-  jdb: { marqueur: 'JOURNAL DE BANQUE', iframe: true, attendre: 'load' },   // 16/12/2026 : 'networkidle' n'arrive plus jamais avec Apps Script (30 s dépassées chaque jour), 'load' comme les autres
-  smc: { marqueur: 'PATRIMOINE TOTAL', iframe: false, attendre: 'load' },
+  compta: { marqueur: 'STRUCTORY — JOURNAL', attendre: 'load' },
+  comptacopro: { marqueur: 'STRUCTORY — JOURNAL', attendre: 'load' },
+  green: { marqueur: /Combien de CO2|How much CO2/, attendre: 'load' },
+  jdb: { marqueur: /JOURNAL DE BANQUE \(validé\)|BANK JOURNAL \(confirmed\)/, attendre: 'load' },   // 16/12/2026 : 'networkidle' n'arrive plus jamais avec Apps Script (30 s dépassées chaque jour), 'load' comme les autres
+  smc: { marqueur: 'PATRIMOINE TOTAL', attendre: 'load' },
 };
 
 async function registre(request) {
@@ -76,7 +76,7 @@ test.describe('Registre des démos — cohérence (lecture seule, sans clé)', (
     }
   });
 
-  for (const [module, { marqueur, iframe, attendre }] of Object.entries(MODULES_VIA_DEMO_GENERIQUE)) {
+  for (const [module, { marqueur, attendre }] of Object.entries(MODULES_VIA_DEMO_GENERIQUE)) {
     test(`${module} : chaque variante officielle du registre résout réellement sur sa démo publique`, async ({ page, request }) => {
       const orgs = await registre(request);
       const entree = orgs.find(o => o.module === module && o.statut === 'officielle');
@@ -90,11 +90,7 @@ test.describe('Registre des démos — cohérence (lecture seule, sans clé)', (
       for (const v of variantes) {
         const url = `https://structory.ai/demo/${module}?lang=${v.langue}`;
         await page.goto(url, { waitUntil: attendre });
-        const cadre = iframe ? await cadreContenu(page) : page;
-        await expect(
-          cadre.getByText(marqueur, { exact: false }).first(),
-          `${module} (orgId=${v.orgId}, lang=${v.langue}) : contenu réel absent sur ${url} -- résolution de l'organisation probablement en échec`
-        ).toBeVisible({ timeout: 15000 });
+        await test.step(`${module} (orgId=${v.orgId}, lang=${v.langue}) : ${url}`, () => attendreTexteVisible(page, marqueur));
       }
     });
   }

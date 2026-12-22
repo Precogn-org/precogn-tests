@@ -1,5 +1,7 @@
 // Vérifications partagées entre les specs de démo (Redmine #152).
 
+const { expect } = require('@playwright/test');
+
 /** Aucun élément ne doit dépasser la largeur du viewport (débordement horizontal à 390 px). */
 async function sansDebordementHorizontal(page) {
   const debordants = await page.evaluate(() => {
@@ -107,4 +109,18 @@ async function verifierPageAddonPublique(page, url, titreAttendu) {
   }
 }
 
-module.exports = { sansDebordementHorizontal, texteMelange, texteVisible, cadreContenu, verifierPwaInstallable, verifierPageAddonPublique };
+/** Attend qu'un texte soit VISIBLE dans l'une des fenêtres de la page (toutes profondeurs d'iframe).
+ * 22/12/2026 : l'Appli Compta affiche l'accueil dans une iframe plus profonde, et JdB garde un titre
+ * caché (« Bienvenue dans Journal de Banque ») avant le vrai : chercher au premier niveau, ou prendre
+ * le premier élément trouvé, donnait une fausse panne alors que la démo s'affichait. */
+async function attendreTexteVisible(page, texte, delai = 20000) {
+  await expect.poll(async () => {
+    for (const cadre of page.frames()) {
+      const n = await cadre.getByText(texte).filter({ visible: true }).count().catch(() => 0);
+      if (n > 0) return true;
+    }
+    return false;
+  }, { timeout: delai, message: `texte visible attendu : ${texte}` }).toBe(true);
+}
+
+module.exports = { attendreTexteVisible, sansDebordementHorizontal, texteMelange, texteVisible, cadreContenu, verifierPwaInstallable, verifierPageAddonPublique };
