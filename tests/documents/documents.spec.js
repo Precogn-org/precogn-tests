@@ -4,7 +4,7 @@
 // lien reçu par e-mail ; structorydemo n'est membre d'aucune des 4 démos ; décisions de sécurité de larose75), les Addons (Google Sheets),
 // les Appli Compta/Comptacopro (page « magasin » Play), Game Comptacopro (404, sites-internet #575), Game Compta (pas de route indicateurs).
 const { test, expect } = require('@playwright/test');
-const { cadreContenu } = require('../helpers');
+const { cadreContenu, attendreTexteVisible } = require('../helpers');
 
 const DEMO = (m) => `https://structory.ai/demo/${m}?lang=fr`;
 
@@ -31,7 +31,7 @@ test.describe('Documents — démo anonyme', () => {
   test('JdB Main : le « JOURNAL DE BANQUE (validé) » (#journal) est affiché', async ({ page }) => {
     const cadre = await ouvrirDemo(page, 'jdb');
     await expect(cadre.locator('#journal').first()).toBeAttached({ timeout: 20000 });
-    await expect(cadre.getByText(/JOURNAL DE BANQUE/i).first()).toBeVisible();
+    await attendreTexteVisible(page, 'JOURNAL DE BANQUE (validé)');
   });
 
   test('JdB Appli : /jdb-app/a-traiter.html montre le bloc « Journal validé » (#journal ou #journal-vide)', async ({ page }) => {

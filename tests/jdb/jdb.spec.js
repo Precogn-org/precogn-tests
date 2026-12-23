@@ -4,7 +4,7 @@
 // la page hôte. `page.goto` attend `load` (16/12/2026 : `networkidle` n'arrivait plus jamais avec
 // Apps Script, 30 s dépassées chaque jour en CI) ; le marqueur est ensuite attendu dans le cadre.
 const { test, expect } = require('@playwright/test');
-const { sansDebordementHorizontal, texteMelange, texteVisible, cadreContenu } = require('../helpers');
+const { sansDebordementHorizontal, texteMelange, texteVisible, cadreContenu, attendreTexteVisible } = require('../helpers');
 
 const URL_DEMO = 'https://structory.ai/demo/jdb?lang=fr';
 
@@ -14,8 +14,7 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
     page.on('pageerror', e => erreurs.push(e.message));
     page.on('console', msg => { if (msg.type() === 'error') erreurs.push(msg.text()); });
     await page.goto(URL_DEMO, { waitUntil: 'load' });
-    const cadre = await cadreContenu(page);
-    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
+    await attendreTexteVisible(page, 'JOURNAL DE BANQUE (validé)');
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
   });
 
@@ -26,16 +25,14 @@ test.describe('JdB — démo connectée (sans compte, lecture seule)', () => {
     // stable pour un test.fail() déterministe. Laissé en test normal ; si ça redevient rouge en CI,
     // c'est un signal réel à traiter, pas un faux positif à ignorer.
     await page.goto(URL_DEMO, { waitUntil: 'load' });
-    const cadre = await cadreContenu(page);
-    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
+    await attendreTexteVisible(page, 'JOURNAL DE BANQUE (validé)');
     const debordants = await sansDebordementHorizontal(page);
     expect(debordants, `éléments débordants : ${debordants.join(', ')}`).toEqual([]);
   });
 
   test('texte FR non mélangé avec de l\'anglais', async ({ page }) => {
     await page.goto(URL_DEMO, { waitUntil: 'load' });
-    const cadre = await cadreContenu(page);
-    await cadre.getByText('JOURNAL DE BANQUE', { exact: false }).first().waitFor({ timeout: 15000 });
+    await attendreTexteVisible(page, 'JOURNAL DE BANQUE (validé)');
     const texte = await texteVisible(page);
     expect(texteMelange(texte, 'fr'), 'texte anglais inattendu dans la démo FR').toBe(false);
   });
