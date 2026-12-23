@@ -1,7 +1,7 @@
 // Déclinaison APP (PWA) du module Compta Copro -- voir pwa.comptacopro dans modules.json
 // (sites-internet). Même critères que compta/app.spec.js.
 const { test, expect } = require('@playwright/test');
-const { sansDebordementHorizontal, verifierPwaInstallable, texteMelange, cadreContenu } = require('../helpers');
+const { sansDebordementHorizontal, verifierPwaInstallable, texteMelange, attendreTexteVisible } = require('../helpers');
 
 const URL_APP = 'https://structory.ai/comptacopro-app/';
 // ?lang=fr explicite (pas le défaut du navigateur, qui dépend de la locale du runner) -- même
@@ -44,8 +44,7 @@ test.describe('Compta Copro — déclinaison APP (PWA)', () => {
     const lien = page.getByRole('link', { name: 'Essayer la démo (sans compte)' });
     await lien.click();
     await page.waitForLoadState('domcontentloaded');
-    const cadre = await cadreContenu(page);
-    await cadre.getByText('Voici la démo', { exact: false }).first().waitFor({ timeout: 15000 });
+    await attendreTexteVisible(page, 'Voici la démo');
     expect(erreurs, 'aucune erreur console attendue').toEqual([]);
   });
 });

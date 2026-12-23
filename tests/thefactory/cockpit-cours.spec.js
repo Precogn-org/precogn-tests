@@ -71,14 +71,31 @@ test.describe('Mon espace — fenêtre du cockpit', () => {
     expect(sim.horsSimulation).toEqual([]);
   });
 
-  test('déconnecté (401) : formulaire et démo visibles, sans défilement ni chevauchement', async ({ page }) => {
+  test('déconnecté (401) : formulaire et démo visibles, sans défilement, et les 3 liens partenaires CACHÉS (n° 407)', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     const sim = await installer(page, { me: 401 });
     await etatPropre(page);
     await page.goto(ESPACE, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#f-connexion')).toBeVisible();
     await expect(page.locator('#a-demo')).toBeVisible();
-    const m = await page.evaluate(() => { const v = document.querySelector('.vitre'); const e = [...document.querySelectorAll('.ecrans .ecran')].map((x) => x.getBoundingClientRect().top); return { defile: v.scrollHeight - v.clientHeight, ecart: Math.min(...e) - v.getBoundingClientRect().bottom }; });
+    // n° 407 (19/12/2026) : les liens partenaires n'apparaissent qu'une fois connecté. Déconnecté, on vérifie qu'ils sont cachés
+    // (jamais mesurer l'écart au-dessus d'un rectangle vide : il vaudrait environ -470 px et ferait échouer le contrôle à tort).
+    await expect(page.locator('#ecrans')).toBeHidden();
+    await expect(page.locator('.ecrans .ecran')).toHaveCount(3);
+    for (const e of await page.locator('.ecrans .ecran').all()) await expect(e).toBeHidden();
+    const defile = await page.evaluate(() => { const v = document.querySelector('.vitre'); return v.scrollHeight - v.clientHeight; });
+    expect(defile, 'aucun défilement interne').toBeLessThanOrEqual(2);
+    expect(sim.horsSimulation).toEqual([]);
+  });
+
+  test('connecté : au moins 8 px entre la fenêtre et les 3 boutons des liens partenaires, sans défilement (n° 407)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const sim = await installer(page, { me: 'ok' });
+    await etatPropre(page);
+    await page.goto(ESPACE, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#ecrans')).toBeVisible();
+    const m = await page.evaluate(() => { const v = document.querySelector('.vitre'); const e = [...document.querySelectorAll('.ecrans .ecran')].map((x) => x.getBoundingClientRect().top); return { n: e.length, defile: v.scrollHeight - v.clientHeight, ecart: Math.min(...e) - v.getBoundingClientRect().bottom }; });
+    expect(m.n, 'les 3 boutons sont affichés une fois connecté').toBe(3);
     expect(m.defile, 'aucun défilement interne').toBeLessThanOrEqual(2);
     expect(m.ecart, 'au moins 8 px au-dessus des 3 boutons').toBeGreaterThanOrEqual(8);
     expect(sim.horsSimulation).toEqual([]);
