@@ -127,7 +127,29 @@ test('1. aucune page indexée (sitemap) ne répond en 404 ni en erreur', async (
 test('2. le sélecteur de langue mène à la même page (ou à l\'accueil de la langue), jamais en 404', async ({ request }) => {
   const pages = await pagesDuSitemap(request);
   const codes = await codesLangues(request);
-  expect(codes.size, 'le sélecteur doit proposer des langues').toBeGreaterThan(10);
+  // Le test ne compte plus les langues (décision du 23/12/2026) : seules les langues réellement traduites sont proposées, et il en revient une à une.
+  // Le français et l'anglais doivent l'être ; pour CHAQUE langue proposée : pas de 404, la page déclare cette langue, ses titres ne sont pas restés en anglais.
+  const optionsAccueil = optionsSelecteur((await page(request, '/')).html) || [];
+  expect(optionsAccueil.map((v) => normalise(v)).includes('/') && codes.has('fr'), 'le sélecteur doit proposer au moins l\'anglais (« / ») et le français').toBe(true);
+  const titres = (h) => [...h.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/gi)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const accueilEn = await page(request, '/');
+  const titresEn = new Set(titres(accueilEn.html));
+  const langues = [];
+  for (const c of ['en', ...codes]) {
+    const accueil = c === 'en' ? '/' : accueilDe(c);
+    const { html, statut: st } = await page(request, accueil);
+    if (!existe(st)) { langues.push(`${c} : ${accueil} répond ${st}`); continue; }
+    const declaree = (/<html[^>]*\blang="([^"]+)"/i.exec(html) || [])[1] || '';
+    if (declaree.toLowerCase() !== c && declaree.toLowerCase().split('-')[0] !== c) langues.push(`${c} : la page déclare lang="${declaree}"`);
+    if (!/^en(-|$)/.test(c)) {   // les variantes de l'anglais (en, en-gb…) gardent des titres anglais
+      const t = titres(html);
+      const restes = t.filter((x) => titresEn.has(x));
+      if (!t.length || restes.length > t.length / 2) langues.push(`${c} : titres restés en anglais (${restes.length}/${t.length})`);
+    }
+  }
+  expect(langues, resume('Langues proposées par le sélecteur', langues)).toEqual([]);
+  // Préfixes de langue connus = langues proposées + celles dont des pages restent au sitemap (pages d'une langue retirée du menu : /ar/terms…).
+  const prefixes = new Set([...codes, ...pages.map((p) => (/^\/([a-z]{2}(?:-[a-z]{2})?)(?:\/|$)/.exec(p) || [])[1]).filter((x) => x && x !== 'en')]);
   const problemes = [];
   const sansSelecteur = [];
   await enParallele(pages, async (chemin) => {
@@ -135,11 +157,11 @@ test('2. le sélecteur de langue mène à la même page (ou à l\'accueil de la 
     if (!existe(s)) return;
     const options = optionsSelecteur(html);
     if (!options) { sansSelecteur.push(chemin); return; }
-    const { langue: langueCourante, cle } = separerLangue(chemin, codes);
+    const { langue: langueCourante, cle } = separerLangue(chemin, prefixes);
     const faux = [];
     for (const valeur of options) {
       const cible = normalise(valeur);
-      const { langue: lg } = separerLangue(cible, codes);                  // langue lue dans le PREMIER segment du chemin (« /fr/privacy » -> fr), pas dans le chemin entier : sinon les pages profondes sont prises pour la langue par défaut
+      const { langue: lg } = separerLangue(cible, prefixes);                  // langue lue dans le PREMIER segment du chemin (« /fr/privacy » -> fr), pas dans le chemin entier : sinon les pages profondes sont prises pour la langue par défaut
       if (lg === langueCourante) continue;                                 // option de la langue courante
       const alt = alternatives(html)[lg || 'en'];                            // la page a une alternative declaree (hreflang) dans cette langue : c'est LA meme page, meme si son adresse est traduite
       const memePage = alt || cheminDans(lg, cle);
