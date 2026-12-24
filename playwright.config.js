@@ -9,12 +9,18 @@ const { defineConfig, devices } = require('@playwright/test');
 const AGENT_TESTS = ' PreCognTests/1.0';
 const chrome = () => ({ ...devices['Desktop Chrome'], userAgent: devices['Desktop Chrome'].userAgent + AGENT_TESTS });
 
+// 24/12/2026 (quota Google : une seule suite a fait 4 050 appels vers les démos réelles en 28 minutes). Les specs qui ouvrent les VRAIES démos
+// ne sont ramassés que si DEMOS_REELLES=1 : la nuit (cron 02:17 UTC) et à la demande (workflow_dispatch). Pull request et push sur main : tests simulés
+// ou sans démo seulement. Liste ci-dessous = tout spec qui ouvre une vraie démo ; en ajouter un ici dès qu'il en ouvre une.
+const DEMOS_REELLES = process.env.DEMOS_REELLES === '1';
+const SPECS_DEMOS_REELLES = ['**/compta/**', '**/comptacopro/**', '**/documents/**', '**/green/**', '**/jdb/**', '**/smc/**', '**/registre/**', '**/thefactory/thefactory.spec.js', '**/site/mobile-ux.spec.js', '**/site/communicator-bulle.spec.js'];
+
 module.exports = defineConfig({
   testDir: './tests',
   // tests/signature-e2e/ : parcours réel de signature, envoie un vrai e-mail et consomme un
   // jeton à usage unique -- JAMAIS ramassé ici (CI, nocturne), geste manuel uniquement via
   // `npm run test:e2e-signature` (voir playwright.e2e-signature.config.js et l'en-tête du spec).
-  testIgnore: ['**/signature-e2e/**', '**/llmprecogn/**', '**/communicator-matrice/**'],
+  testIgnore: ['**/signature-e2e/**', '**/llmprecogn/**', '**/communicator-matrice/**', ...(DEMOS_REELLES ? [] : SPECS_DEMOS_REELLES)],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
