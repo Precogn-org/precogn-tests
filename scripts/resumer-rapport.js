@@ -37,8 +37,8 @@ function resumer(rapport) {
     else if (t.statut === 'skipped') comptes.ignores++;
     else { comptes.ecoues++; if (!premiere || premiere.kind === 'instable') premiere = { t, kind: 'rouge' }; }
   }
-  const etat = comptes.total === 0 ? 'rouge' : comptes.ecoues > 0 ? 'rouge' : comptes.instables > 0 ? 'instable' : 'vert';
-  let ligne = comptes.total === 0 ? 'aucun test joué (le rapport est vide)' : '';
+  const etat = comptes.total === 0 || comptes.reussis === 0 ? 'rouge' : comptes.ecoues > 0 ? 'rouge' : comptes.instables > 0 ? 'instable' : 'vert';
+  let ligne = comptes.total === 0 ? 'aucun test joué (le rapport est vide)' : comptes.reussis === 0 ? `aucun test réussi : ${comptes.ignores} ignorés sur ${comptes.total} (rien n'a été joué)` : '';
   if (premiere) {
     const r = premiere.t.resultats.find((x) => x.error) || premiere.t.resultats[premiere.t.resultats.length - 1] || {};
     const msg = masquer((r.error && r.error.message) || 'sans message').slice(0, 200);

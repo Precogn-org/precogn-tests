@@ -19,3 +19,7 @@ test('les adresses et les longues chaînes sont masquées', () => {
   const m = masquer('GET https://x.example/a?k=abc failed token ' + 'A'.repeat(40));
   assert.ok(!m.includes('https://')); assert.ok(!m.includes('AAAA'));
 });
+test('tout ignoré n est pas vert : rien n a été joué', () => {
+  const r = resumer(rap(t('a', 'skipped'), t('b', 'skipped')));
+  assert.strictEqual(r.etat, 'rouge'); assert.match(r.ligne, /aucun test réussi/);
+});
