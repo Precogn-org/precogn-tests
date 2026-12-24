@@ -2,8 +2,9 @@ name: Démos publiques
 
 on:
   schedule:
-    - cron: '17 2 * * *'   # nocturne, decale de l'heure ronde (02:17 UTC)
-  workflow_dispatch: {}   # relance manuelle (verification du mecanisme d'alerte, ou a la demande)
+    - cron: '17 2 * * *'   # nocturne, decale de l'heure ronde (02:17 UTC) : SEUL passage programme sur les demos reelles
+  workflow_dispatch: {}   # a la demande : demos reelles (DEMOS_REELLES=1), geste volontaire, jamais en boucle
+  # Pull request et push sur main : tests SIMULES seulement (24/12/2026, quota Google : une suite complete = plus de 4 000 appels vers les demos reelles).
   push:
     branches: [main]
     paths:
@@ -12,6 +13,7 @@ on:
       - 'playwright.security.config.js'
       - 'package.json'
       - '.github/workflows/demos.yml'
+      - 'scripts/verifier-demos-config.js'
   pull_request:
     paths:
       - 'tests/**'
@@ -19,6 +21,16 @@ on:
       - 'playwright.security.config.js'
       - 'package.json'
       - '.github/workflows/demos.yml'
+      - 'scripts/verifier-demos-config.js'
+
+# Une seule execution REELLE a la fois : une nouvelle annule l'ancienne. Les passages simules (PR, push) ont leur propre groupe par branche.
+concurrency:
+  group: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'demos-reelles' || format('simule-{0}', github.ref) }}
+  cancel-in-progress: true
+
+env:
+  # 1 = vraies demos (nuit, a la demande) ; 0 = simule (PR, push). Lu par playwright.config.js.
+  DEMOS_REELLES: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
 
 jobs:
   demos:
@@ -32,11 +44,13 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
+      - run: node scripts/verifier-demos-config.js   # la repartition reel / simule est bien en place (aucun navigateur, aucun appel)
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       # Contrôle API optionnel : sans instance Analyzor, Playwright le marque skipped.
       # Le même scénario est exécuté en réel par le watchdog VPS avec ANALYZOR_BASE_URL.
       - run: npm run test:security:analyzor
+        if: env.DEMOS_REELLES == '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
