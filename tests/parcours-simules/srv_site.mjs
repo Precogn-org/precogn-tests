@@ -26,3 +26,9 @@ const servir = (port, hote, repondre) => https.createServer(cert, async (q, s) =
 }).listen(port, '127.0.0.1');
 servir(18801, 'structory.ai', (r) => worker.fetch(r, { ASSETS, SERVICE_API_KEY: K }, { waitUntil() {}, passThroughOnException() {} }));
 servir(18802, 'api.precogn.org', async (r) => vrai(r.url.replace('https://api.precogn.org', A), { method: r.method, headers: r.headers, redirect: 'manual', body: /^(GET|HEAD)$/.test(r.method) ? undefined : await r.arrayBuffer() }));
+// Les pages d'accord de Microsoft et de Google : un seul bouton « Autoriser », un seul « Refuser ».
+servir(18803, 'fournisseur', async (r) => {
+  const u = new URL(r.url), retour = u.searchParams.get('redirect_uri'), page = 'https://' + r.headers.get('x-hote') + u.pathname + u.search;
+  if (u.pathname === '/_oui') { const d = await (await vrai(A + '/_accord', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: 'https://x/?' + u.searchParams.get('q'), qui: 'fr' }) })).json(); return Response.redirect(new URLSearchParams(u.searchParams.get('q')).get('redirect_uri') + '?' + new URLSearchParams(d), 302); }
+  return new Response('<!doctype html><h1>Accord (faux)</h1><a id="oui" href="/_oui?q=' + encodeURIComponent(u.search.slice(1)) + '">Autoriser</a> <a id="non" href="' + retour + '?error=access_denied&state=x">Refuser</a>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+});

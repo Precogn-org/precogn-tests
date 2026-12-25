@@ -10,6 +10,33 @@ import main, uvicorn
 main._GATEWAY_BASES={'subs':'http://127.0.0.1:18882','ledger':'http://127.0.0.1:18880'}   # adresses en dur dans main.py
 import sheet_addon
 sheet_addon.authenticate=lambda request: request.headers['x-essai-email']   # identité Google simulée ; tout le reste est le vrai code
+# Faux Microsoft et faux Google (tests/faux_fournisseurs.py d'Analyzor) ; les fichiers « Google » vont dans le faux Drive, que lit le vrai Analyzor
+sys.path.insert(0,W+'/tests')
+try: import faux_fournisseurs
+except ImportError: faux_fournisseurs=None   # version d'Analyzor d'avant la liaison
+if faux_fournisseurs:
+    F=faux_fournisseurs.FauxFournisseurs(); _aj,_go=F.ajouter,F._google
+    def ajouter(qui,parent,nom,contenu=None,mime=None):
+        i=_aj(qui,parent,nom,contenu,mime)
+        if F.google:
+            if parent=='root' and 'root' not in drive.N: drive.add('root','Mon Drive',None)
+            drive.add(i,nom,parent,drive.F if contenu is None else mime,contenu or b'')
+        return i
+    def google(m,c,q,corps,k):
+        F.google=True
+        try: r=_go(m,c,q,corps,k)
+        finally: F.google=False
+        if c.endswith('/permissions'): drive.N[c.split('/')[-2]]['share']=True
+        return r
+    F.google=False; F.ajouter,F._google=ajouter,google
+    import connector_onedrive
+    for p_ in F.brancher(connector_onedrive): p_.start()
+    @main.app.post('/_accord')   # la personne clique « Autoriser » chez Microsoft ou Google
+    async def accord(p: dict): code,state=F.accorder(p['url'],p['qui']); return {'code':code,'state':state}
+    @main.app.get('/_onedrive')
+    async def onedrive_(): return [{'nom':f['nom'],'contenu':(f['contenu'] or b'').decode(errors='ignore')} for f in F.fichiers.values() if f['id'] not in drive.N]
+@main.app.post('/_drive_journal')
+async def dj(p: dict): return {'data':next((n['data'].decode() for n in drive.N.values() if p['id'] in n['parents'] and n['name']=='journal.txt'),'')}
 @main.app.post('/_essai')
 async def essai(p: dict):
     n=drive.N[p['id']]
