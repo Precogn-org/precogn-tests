@@ -10,7 +10,7 @@ Code de sortie 0 seulement si les 14 points sont vrais. Un résultat vert veut d
 # Parcours simulé : une personne inconnue crée son organisation, sans compte Google
 `~/ledger_api/venv/bin/python tests/parcours-simules/parcours.py sans-google.py`
 
-43 points, dans un vrai navigateur (Playwright) : français sur téléphone, anglais sur ordinateur. Le Worker du site et les trois services sont les vrais. **L'envoi du courriel est faux** : il est composé par le vrai code puis déposé dans le dossier temporaire.
+47 points, dans un vrai navigateur (Playwright) : français sur téléphone, anglais sur ordinateur. Le Worker du site et les trois services sont les vrais. **L'envoi du courriel est faux** : il est composé par le vrai code puis déposé dans le dossier temporaire.
 
 - En plus des dossiers ci-dessus : `SITE` (dépôt sites-internet), `CHROME` (navigateur, facultatif), `NODE_PATH` (où se trouve playwright-core), `CAPTURES` (dossier des images).
 - `garde.py` interdit toute connexion hors des ports 18800-18899 : un essai ne peut pas atteindre les services en ligne.

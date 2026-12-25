@@ -36,6 +36,14 @@ const CHOIX = LL('Choisis où ranger tes données', 'Choose where to keep your d
       if (etape === 'lire') {   // la première écriture, vue dans l'Appli par sa propriétaire
         await g.goto((await lien()).url); await texte('Connecté : '); await g.goto('https://structory.ai/smc-app/?org=' + p.org + '&lang=fr'); await g.getByText('Écritures').last().click(); await g.locator('#ecr-acct-list').getByText('606100').first().click();
         await g.locator('#view').getByText('Première écriture').last().waitFor(); await photo('ecritures'); r.ok = true; }
+      if (etape === 'retirer') {   // retirer l'accès, puis le redonner avec le même compte
+        const M = LL('Où sont mes données', 'Where my data is'), U = 'https://structory.ai/mes-donnees/?orgId=' + p.org + '&lang=' + p.langue;
+        await g.goto((await lien()).url); await texte('Connecté : '); await g.goto('https://structory.ai/organisation/?lang=fr'); await g.click('#storage-link'); await texte(p.nom); await g.getByRole('button', { name: p.nom }).click();
+        await texte('Rangées dans : OneDrive › Applications › Structory'); await photo('1-ou'); await g.getByRole('button', { name: 'Retirer notre accès' }).click(); await texte('rien n\'est effacé'); await photo('2-confirmer');
+        if (p.redonner === false) { await g.getByRole('button', { name: 'Oui, retirer l\'accès' }).click(); await texte('✓ Accès retiré'); await photo('3-retire'); r.ok = true; }
+      }
+      if (etape === 'redonner') { await g.goto((await lien()).url); await texte('Connecté : '); await g.goto('https://structory.ai/mes-donnees/?orgId=' + p.org + '&lang=fr'); await texte('Structory n\'a plus accès');
+        await g.getByRole('button', { name: 'Redonner l\'accès' }).click(); await g.waitForSelector('#oui'); await g.click('#oui'); await texte('✓ L\'accès est redonné'); await photo('4-redonne'); r.ok = !/code=|state=/.test(g.url()) && large; }
       if (etape === 'pris') { await g.goto((await lien()).url); await g.waitForSelector('#nom'); const a = await creer(p.nom); await texte('Ce nom est déjà pris'); await photo('pris'); const z = await creer(p.autre); await texte(CHOIX); r.ok = a.errorCode === 'org_id_taken' && z.success === true;
         await g.getByRole('button', { name: 'Créer une autre organisation' }).click(); const v = await creer('Atelier de Karim'); await texte('Celle-ci coûtera au plus 1,00'); await photo('prix');
         r.prix = v.errorCode === 'price_to_confirm' && await g.getByText('Rien n\'est prélevé').count() === 1; await g.getByRole('button', { name: 'Annuler' }).click(); await creer('Atelier de Karim'); await g.getByRole('button', { name: 'Créer à ce prix' }).click(); await texte('Atelier de Karim est créée'); }

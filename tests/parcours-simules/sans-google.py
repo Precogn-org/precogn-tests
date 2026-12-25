@@ -44,6 +44,15 @@ for langue,qui,nom,ecran,module,lieu in (('fr','ines@example.org','Ferme des Til
     mes=lire('/api/account/orgs',uid=sub('/api/account/upsert',email=qui2)['user']['uid'])['orgs']; dit('Subscription : l\'organisation n\'attend plus de storage',[o.get('storage') for o in mes]==[None],mes)
     dit('le module s\'ouvre',n.get('module') in ('demandé','https://structory.ai/smc-app/') and 'structory.ai/' in str(n.get('appli')) and nom+' Bis' in str(n.get('appliDit')) if module=='smc' else n.get('module')=='demandé',(n.get('module'),n.get('appli'),n.get('appliDit')))
     if module=='smc': n=navigateur('lire',langue=langue,email=qui2,org=org,telephone=True); dit('dans l\'Appli ouverte, elle voit sa première écriture',n.get('ok') is True,n)
+    if lieu=='onedrive':
+        from concurrent.futures import ThreadPoolExecutor
+        ec=lambda n: requests.post(LG+'/api/ledger/sheet-entry',json={'orgId':org,'date':'2026-12-26','libelle':f'Ensemble {n}','montant_debit':n+1,'compte':'606100','sessionToken':J},headers=H,timeout=60).status_code
+        rep=list(ThreadPoolExecutor(10).map(ec,range(10))); txt=next(x['contenu'] for x in requests.get(A+'/_onedrive',timeout=20).json() if x['nom']=='journal.txt')
+        dit('dix écritures en même temps : aucune perdue dans OneDrive',rep==[200]*10 and all(f'Ensemble {n}\n' in txt for n in range(10)) and 'Première écriture' in txt,(rep,txt[-600:]))
+        lj=lambda: requests.post(LG+'/api/ledger/query',json={'orgId':org,'command':'print','sessionToken':J},headers=H,timeout=30)
+        n=navigateur('retirer',langue='fr',email=qui2,org=org,nom=nom+' Bis',redonner=False,telephone=True); dit('« Où sont mes données » : elle retire notre accès',n.get('ok') is True,n)
+        l=lj(); dit('plus aucun accès, dit clairement (« redonner l\'accès »), jamais une panne',(l.status_code,l.json().get('errorCode'))==(409,'storage_reconnect'),(l.status_code,l.text[:300]))
+        n=navigateur('redonner',langue='fr',email=qui2,org=org,telephone=True); l=lj(); dit('elle redonne l\'accès : les mêmes écritures sont là',n.get('ok') is True and l.status_code==200 and 'Ensemble 9' in str(l.json().get('output')),(n,l.text[:200]))
 print('\nNOM DÉJÀ PRIS, CODE DE SÉCURITÉ, SERVICE EN PANNE')
 n=navigateur('pris',langue='fr',email='karim@example.org',nom='HARBOUR  books',autre='Ferme de Karim'); dit('nom pris : la page le dit, il en choisit un autre et ça marche',n.get('ok') is True,n); dit('deuxième organisation : le prix est dit avant, rien n\'est créé sans accord',n.get('prix') is True and not n.get('exception'),n)
 J=sub('/api/auth/session-for-verified-email',email='zoe@example.org',emailVerified=True)['sessionToken']; ins=sub('/api/auth/session/2fa/enroll/start',token=J); secret=ins.get('secret') or ''
