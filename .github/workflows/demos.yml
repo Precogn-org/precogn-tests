@@ -12,6 +12,8 @@ on:
       - 'playwright.security.config.js'
       - 'package.json'
       - '.github/workflows/demos.yml'
+      - 'scripts/**'
+      - 'docs/**'
   pull_request:
     paths:
       - 'tests/**'
@@ -19,6 +21,8 @@ on:
       - 'playwright.security.config.js'
       - 'package.json'
       - '.github/workflows/demos.yml'
+      - 'scripts/**'
+      - 'docs/**'
 
 jobs:
   demos:
@@ -32,6 +36,7 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
+      - run: node --test scripts/resumer-rapport.test.js   # résumé du passage de nuit (vert / instable / rouge)
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       # Contrôle API optionnel : sans instance Analyzor, Playwright le marque skipped.
