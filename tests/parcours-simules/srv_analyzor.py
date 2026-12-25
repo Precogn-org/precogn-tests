@@ -1,4 +1,4 @@
-import sys,os,json
+import sys,os,json; sys.path.insert(0,os.environ['R']); import garde
 W=os.environ['W']; os.chdir(W); sys.path[:0]=[W,os.environ['R']]
 import drive, connector_ownstorage as c
 c._get_service=lambda:drive.Svc()
@@ -7,6 +7,7 @@ for n in S: drive.add(n['id'],n['name'],n['parent'],n.get('mime',drive.F),n.get(
 import docling_registry as d
 d._REGISTRY_PATH=os.environ['T']+'/reg.json'; d._ANALYSES_PATH=os.environ['T']+'/an.json'
 import main, uvicorn
+main._GATEWAY_BASES={'subs':'http://127.0.0.1:18882','ledger':'http://127.0.0.1:18880'}   # adresses en dur dans main.py
 import sheet_addon
 sheet_addon.authenticate=lambda request: request.headers['x-essai-email']   # identité Google simulée ; tout le reste est le vrai code
 @main.app.post('/_essai')

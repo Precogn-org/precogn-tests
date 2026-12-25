@@ -1,6 +1,6 @@
 """PARCOURS SIMULÉS : « créer une organisation » (nom déjà pris compris) et « retirer un membre ». Vrais services et vrai code de la Bibliothèque, en copie isolée ; Google et Stripe sont FAUX.
 Un résultat vert veut dire « simulé », jamais « vérifié en vrai ». Voir LISEZ-MOI.md."""
-import io,json,os,shutil,subprocess,sys,tarfile,tempfile,time,requests,sqlite3,re
+import base64,io,json,os,shutil,subprocess,sys,tarfile,tempfile,time,requests,sqlite3,re
 R=os.path.dirname(os.path.abspath(__file__)); T=tempfile.mkdtemp(prefix='parcours-simules-'); K='cle-essai-'+os.urandom(8).hex(); H={'X-Service-Key':K}
 DOSSIERS={'analyzor':os.environ.get('ANA','/home/ubuntu/analyzor'),'ledger_api':os.environ.get('LEDG','/home/ubuntu/ledger_api'),'subscriptions_api':os.environ.get('SUBS','/home/ubuntu/subscriptions_api'),'bibliotheque':os.environ.get('BIB','/home/ubuntu/projects/bibliotheque')}
 def copie(nom):
@@ -21,7 +21,9 @@ seed=[{'id':'RACINE','name':'SDC Les Tilleuls','parent':None},{'id':'PRIVE','nam
  {'id':'REL','name':'releves','parent':'STR'}]+[{'id':f'r{i}','name':f'releve-{i:03}.pdf','parent':'REL','mime':'application/pdf','data':'x'} for i in range(5)]+[{'id':f'd{i}','name':f'doc-{i:03}.pdf','parent':'STR','mime':'application/pdf','data':'x'} for i in range(120)]
 json.dump(seed,open(T+'/seed.json','w'))
 L=T+'/ledger/orgs/'+O; os.makedirs(L); open(L+'/journal.ledger','w').write(BON); open(L+'/journal.txt','w').write(ESSAI); json.dump({'module':'compta_copro'},open(L+'/module.json','w'))
-base={'PATH':os.environ['PATH'],'HOME':T,'PYTHONDONTWRITEBYTECODE':'1','R':R,'T':T,'LANG':'C.UTF-8','SERVICE_API_KEY':K,'SERVICE_API_KEYS':K,'SUBSCRIPTIONS_SERVICE_KEY':K,'ANALYZOR_URL':'http://127.0.0.1:18800','SUBSCRIPTIONS_URL':'http://127.0.0.1:18882','LEDGER_API_URL':'http://127.0.0.1:18880','REQUIRE_SESSION_TOKEN':'1','EXECUTOR_URL':'http://127.0.0.1:1','COEUR_COMPTABLE_DATA_DIR':T+'/ledger','DEMO_ORGS_FILE':T+'/rien.json','COEUR_COMPTABLE_DATA_DIR':T+'/ledger','MODULES_CONNUS_FILE':T+'/connus.json','MODULE_CACHE_TTL_SECONDS':'0','STRIPE_SECRET_KEY_TEST':'sk_test_factice','STRIPE_PRICE_ID_TIER_FREE':'p','STRIPE_PRICE_ID_TIER_PARTNER':'p',**{f'STRIPE_PRICE_ID_TIER_{t}':'p' for t in 'ABCD'}}
+base={'PATH':os.environ['PATH'],'HOME':T,'PYTHONDONTWRITEBYTECODE':'1','R':R,'T':T,'LANG':'C.UTF-8','SERVICE_API_KEY':K,'SERVICE_API_KEYS':K,'SUBSCRIPTIONS_SERVICE_KEY':K,'ANALYZOR_URL':'http://127.0.0.1:18800','SUBSCRIPTIONS_URL':'http://127.0.0.1:18882','LEDGER_API_URL':'http://127.0.0.1:18880','REQUIRE_SESSION_TOKEN':'1','EXECUTOR_URL':'http://127.0.0.1:1','COEUR_COMPTABLE_DATA_DIR':T+'/ledger','DEMO_ORGS_FILE':T+'/rien.json','COEUR_COMPTABLE_DATA_DIR':T+'/ledger','MODULES_CONNUS_FILE':T+'/connus.json','MODULE_CACHE_TTL_SECONDS':'0','STRIPE_SECRET_KEY_TEST':'sk_test_factice','STRIPE_PRICE_ID_TIER_FREE':'p','STRIPE_PRICE_ID_TIER_PARTNER':'p',**{f'STRIPE_PRICE_ID_TIER_{t}':'p' for t in 'ABCD'},
+ 'LOGIN_MAIL_CONFIG':T+'/mail.json','SESSION_2FA':'required','SECOND_FACTOR_KEY':base64.urlsafe_b64encode(os.urandom(32)).decode()}   # second facteur comme en ligne : obligatoire, délai de grâce pour un nouveau compte
+json.dump({'modules':{'default':{'from':'essai@structory.ai','host':'127.0.0.1','port':1,'user':'u','password':'p'}}},open(T+'/mail.json','w'))
 P=[]; FAUX=1   # rouge tant que le scénario n'est pas allé au bout
 A,LG,S='http://127.0.0.1:18800','http://127.0.0.1:18880','http://127.0.0.1:18882'
 def res(n,ok,x=''): print(('OK     ' if ok else 'BLOQUE ')+n+(' : '+str(x) if x!='' else ''),flush=True)
@@ -36,7 +38,7 @@ try:
             try: requests.get(u+'/',timeout=2); break
             except Exception: time.sleep(.5)
         else: raise SystemExit('service absent '+u)
-    exec(open(R+'/scenario.py').read())
+    exec(open(R+'/'+(sys.argv[1] if len(sys.argv)>1 else 'scenario.py')).read())
 finally:
     for p in P: p.terminate()
     for p in P: p.wait(10)
